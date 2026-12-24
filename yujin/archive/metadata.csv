@@ -1,0 +1,13 @@
+﻿id,파일 또는 자료,유형,제목,매체·기관,작성·기준일,링크,권리,확인 상태,모은 날
+S01,data/kamis_busan_2026-12-23.csv,표,"농수산물 소매가격 부산, 판매처별",aT KAMIS,2026-12-23,https://www.kamis.or.kr/customer/price/agricultureRetail/bizcondition/catalogue.do,이용조건 확인 필요,원문 확인,2026-12-24
+S02,,표,축산물 소매가격 지역별,aT KAMIS,2026-12-23,https://www.kamis.or.kr/customer/price/livestockRetail/state.do,이용조건 확인 필요,원문 확인,2026-12-24
+S03,,표,"가공식품 소매가격(두부, 콩나물)",aT KAMIS,2026-12-23,https://www.kamis.or.kr/customer/price/process/catalogue.do,이용조건 확인 필요,원문 확인,2026-12-24
+S04,,API,"조리식품의 레시피 DB(1,156건)",식품의약품안전처,,https://www.data.go.kr/data/15060073/openapi.do,이용허락범위 제한 없음,견본 5건 확인,2026-12-24
+S05,,API,생활필수품 가격 정보,부산광역시,수정 2026-10-20,https://www.data.go.kr/data/15034041/openapi.do,이용허락범위 제한 없음,"설명만 확인, 키 필요",2026-12-24
+S06,,파일,전국 온누리상품권 가맹점 현황,소상공인시장진흥공단,수정 2026-12-08,https://www.data.go.kr/data/3060079/fileData.do,이용허락범위 제한 없음,설명만 확인,2026-12-24
+S07,,기사,설 앞둔 부전시장 인파로 후끈,다음 뉴스,2026-02-13,https://v.daum.net/v/20260213161325983,링크와 짧은 인용만,원문 확인,2026-12-24
+S08,,기사,장볼지도 앱으로 농축산물 가격 비교,전자신문,2026-09-21,https://www.etnews.com/20260921000335,링크와 짧은 인용만,원문 확인,2026-12-24
+S09,,기사,동국대 청년 334명 식생활 조사,머니투데이,2023-10-12,https://www.mt.co.kr/thebio/2023/10/12/2023101123501723370,링크와 짧은 인용만,원문 확인,2026-12-24
+S10,,안내,부전마켓타운,한국관광공사,,https://access.visitkorea.or.kr/ms/detail.do?cotId=e0fe7f15-3d8e-4502-85ca-30914140955c,사진은 권리 확인 전 사용 안 함,원문 확인,2026-12-24
+S11,,답변,알레르기 유발물질 표시 대상,국민권익위 110,,https://www.110.go.kr/data/counselView.do?num=B03_668837,링크만,원문 확인,2026-12-24
+S12,,기사,전통시장이 대형마트보다 18.3% 저렴,SBS Biz,2026-12-18,https://biz.sbs.co.kr/amp/article/20000353637,링크와 짧은 인용만,원문 확인,2026-12-24

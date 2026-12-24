@@ -1,0 +1,840 @@
+{
+ "meta": {
+  "label": "테스트용 샘플 데이터",
+  "price_date": "2026-12-23",
+  "note": "부전시장 가격이 아니라 KAMIS 부산 조사값입니다. 판매 단위 일부는 가정이고, 레시피는 팀이 만들어 보기 전 초안입니다."
+ },
+ "ingredients": [
+  {
+   "ingredient_id": "onion",
+   "name": "양파",
+   "zone": "채소",
+   "pack_label": "1kg",
+   "pack_g": 1000,
+   "price": 2330,
+   "mart_price": 2843,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "판매 단위는 조사 단위를 그대로 씀",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "leek",
+   "name": "대파",
+   "zone": "채소",
+   "pack_label": "1kg",
+   "pack_g": 1000,
+   "price": 2660,
+   "mart_price": 4468,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "판매 단위는 조사 단위를 그대로 씀",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "potato",
+   "name": "감자",
+   "zone": "채소",
+   "pack_label": "500g",
+   "pack_g": 500,
+   "price": 1500,
+   "mart_price": 1820,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "500g씩 판다고 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "cabbage",
+   "name": "양배추",
+   "zone": "채소",
+   "pack_label": "1포기",
+   "pack_g": 2000,
+   "price": 3000,
+   "mart_price": 3445,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "1포기 무게를 2kg으로 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "zucchini",
+   "name": "애호박",
+   "zone": "채소",
+   "pack_label": "1개",
+   "pack_g": 300,
+   "price": 2330,
+   "mart_price": 3265,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "1개 무게를 300g으로 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "napa",
+   "name": "알배추",
+   "zone": "채소",
+   "pack_label": "1포기",
+   "pack_g": 700,
+   "price": 1930,
+   "mart_price": 2740,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "1포기 무게를 700g으로 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "oyster_m",
+   "name": "애느타리버섯",
+   "zone": "채소",
+   "pack_label": "200g",
+   "pack_g": 200,
+   "price": 1320,
+   "mart_price": 1140,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "200g씩 판다고 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "enoki",
+   "name": "팽이버섯",
+   "zone": "채소",
+   "pack_label": "1봉(150g)",
+   "pack_g": 150,
+   "price": 500,
+   "mart_price": 611,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [],
+   "kind": "",
+   "assumption": "판매 단위는 조사 단위를 그대로 씀",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "sprout",
+   "name": "콩나물",
+   "zone": "두부·콩나물",
+   "pack_label": "1봉(340g)",
+   "pack_g": 340,
+   "price": 2428,
+   "mart_price": null,
+   "source": "KAMIS 가공식품 전국 소매가, 풀무원 국산콩 340g (2026-12-23)",
+   "allergens": [
+    "대두"
+   ],
+   "kind": "",
+   "assumption": "시장 콩나물값이 아닌 브랜드 상품값",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "tofu",
+   "name": "두부",
+   "zone": "두부·콩나물",
+   "pack_label": "1모(300g)",
+   "pack_g": 300,
+   "price": 2467,
+   "mart_price": null,
+   "source": "KAMIS 가공식품 전국 소매가, 풀무원 300g×2 4,934원의 절반 (2026-12-23)",
+   "allergens": [
+    "대두"
+   ],
+   "kind": "",
+   "assumption": "2모 묶음값을 반으로 나눔. 시장 두부값 아님",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "egg",
+   "name": "달걀",
+   "zone": "달걀·정육",
+   "pack_label": "10개",
+   "pack_g": 500,
+   "price": 4218,
+   "mart_price": null,
+   "source": "KAMIS 부산 소매가, 일반란 XL 10구 (2026-12-23)",
+   "allergens": [
+    "달걀"
+   ],
+   "kind": "달걀",
+   "assumption": "판매처 구분 없는 부산 평균. 1개를 50g으로 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "pork",
+   "name": "돼지 앞다리살",
+   "zone": "달걀·정육",
+   "pack_label": "300g",
+   "pack_g": 300,
+   "price": 4770,
+   "mart_price": null,
+   "source": "KAMIS 부산 소매가 100g 1,590원 × 3 (2026-12-23)",
+   "allergens": [],
+   "kind": "돼지고기",
+   "assumption": "판매처 구분 없는 부산 평균. 300g씩 판다고 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "chicken",
+   "name": "닭고기",
+   "zone": "달걀·정육",
+   "pack_label": "1마리(1kg)",
+   "pack_g": 1000,
+   "price": 4904,
+   "mart_price": null,
+   "source": "KAMIS 부산 소매가, 육계 1kg (2026-12-23)",
+   "allergens": [],
+   "kind": "닭고기",
+   "assumption": "판매처 구분 없는 부산 평균. 뼈 포함 무게",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "mackerel",
+   "name": "고등어",
+   "zone": "수산",
+   "pack_label": "1마리(중)",
+   "pack_g": 250,
+   "price": 3130,
+   "mart_price": null,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [
+    "생선"
+   ],
+   "kind": "생선",
+   "assumption": "1마리 무게를 250g으로 가정",
+   "stall": "[현장조사 필요]"
+  },
+  {
+   "ingredient_id": "shrimp",
+   "name": "새우",
+   "zone": "수산",
+   "pack_label": "10마리",
+   "pack_g": 200,
+   "price": 4960,
+   "mart_price": 5380,
+   "source": "KAMIS 부산 전통시장 소매가 (2026-12-23)",
+   "allergens": [
+    "갑각류"
+   ],
+   "kind": "해산물",
+   "assumption": "10마리 무게를 200g으로 가정",
+   "stall": "[현장조사 필요]"
+  }
+ ],
+ "seasonings": [
+  {
+   "seasoning_id": "rice",
+   "name": "쌀(밥)",
+   "allergens": []
+  },
+  {
+   "seasoning_id": "oil",
+   "name": "식용유",
+   "allergens": [
+    "대두"
+   ]
+  },
+  {
+   "seasoning_id": "soy",
+   "name": "간장",
+   "allergens": [
+    "대두",
+    "밀"
+   ]
+  },
+  {
+   "seasoning_id": "salt",
+   "name": "소금",
+   "allergens": []
+  },
+  {
+   "seasoning_id": "sugar",
+   "name": "설탕",
+   "allergens": []
+  },
+  {
+   "seasoning_id": "chili",
+   "name": "고춧가루",
+   "allergens": []
+  },
+  {
+   "seasoning_id": "doenjang",
+   "name": "된장",
+   "allergens": [
+    "대두",
+    "밀"
+   ]
+  },
+  {
+   "seasoning_id": "gochujang",
+   "name": "고추장",
+   "allergens": [
+    "대두",
+    "밀"
+   ]
+  },
+  {
+   "seasoning_id": "sesame",
+   "name": "참기름",
+   "allergens": [
+    "참깨"
+   ]
+  }
+ ],
+ "recipes": [
+  {
+   "recipe_id": "R01",
+   "name": "두부 양파 덮밥",
+   "style": "덮밥",
+   "taste": "담백",
+   "tool": "프라이팬",
+   "minutes": 15,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "tofu",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "onion",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 20
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "soy",
+    "sugar"
+   ],
+   "steps": [
+    "두부는 한입 크기로, 양파와 대파는 얇게 썬다.",
+    "기름 1큰술을 두르고 두부를 앞뒤로 3분씩 굽는다.",
+    "양파를 넣고 3분 볶는다. 간장 1큰술, 설탕 1작은술, 물 3큰술을 넣고 졸인다.",
+    "대파를 올리고 밥에 얹는다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R02",
+   "name": "돼지고기 양배추볶음",
+   "style": "볶음",
+   "taste": "매콤",
+   "tool": "프라이팬",
+   "minutes": 20,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "pork",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "cabbage",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "onion",
+     "grams": 50
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 20
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "gochujang",
+    "soy"
+   ],
+   "steps": [
+    "양배추와 양파, 돼지고기를 한입 크기로 썬다.",
+    "돼지고기를 붉은 곳이 없을 때까지 중불에서 7분쯤 볶는다.",
+    "채소를 넣고 고추장 1큰술, 간장 1작은술로 양념한다.",
+    "4분 더 볶고 대파를 넣는다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R03",
+   "name": "고등어구이와 양배추쌈",
+   "style": "구이",
+   "taste": "담백",
+   "tool": "프라이팬",
+   "minutes": 20,
+   "level": "가끔",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "mackerel",
+     "grams": 250
+    },
+    {
+     "ingredient_id": "cabbage",
+     "grams": 150
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "salt"
+   ],
+   "steps": [
+    "손질된 고등어의 물기를 닦고 소금을 살짝 뿌린다.",
+    "기름을 두르고 껍질 쪽부터 중불에 6분, 뒤집어 5분 굽는다.",
+    "양배추는 끓는 물을 붓고 5분 두거나 전자레인지에 3분 익힌다.",
+    "밥과 함께 싸 먹는다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R04",
+   "name": "콩나물 비빔밥",
+   "style": "덮밥",
+   "taste": "매콤",
+   "tool": "전자레인지",
+   "minutes": 10,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "sprout",
+     "grams": 170
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 20
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "soy",
+    "sesame",
+    "chili"
+   ],
+   "steps": [
+    "콩나물을 씻어 내열 그릇에 담고 물 2큰술을 넣는다.",
+    "뚜껑을 살짝 열어 덮고 5분 돌린다. 덜 익었으면 1분씩 더 돌린다.",
+    "간장 1큰술, 고춧가루 1작은술, 참기름 1작은술, 다진 대파를 섞는다.",
+    "밥에 콩나물과 양념장을 얹는다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R05",
+   "name": "애호박 버섯 덮밥",
+   "style": "덮밥",
+   "taste": "담백",
+   "tool": "프라이팬",
+   "minutes": 15,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "zucchini",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "oyster_m",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "onion",
+     "grams": 50
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "soy"
+   ],
+   "steps": [
+    "애호박은 반달로, 양파는 채로 썰고 버섯은 찢는다.",
+    "기름을 두르고 양파를 2분 볶는다.",
+    "애호박과 버섯을 넣고 5분 볶은 뒤 간장 1큰술로 간한다.",
+    "밥에 얹는다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R06",
+   "name": "두부 양배추찜",
+   "style": "찜",
+   "taste": "담백",
+   "tool": "전자레인지",
+   "minutes": 10,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "tofu",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "cabbage",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "enoki",
+     "grams": 75
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "soy",
+    "sesame"
+   ],
+   "steps": [
+    "양배추를 내열 그릇에 깔고 두부와 팽이버섯을 올린다.",
+    "물 2큰술을 넣고 뚜껑을 살짝 열어 덮는다.",
+    "6분 돌리고, 양배추가 단단하면 1분씩 더 돌린다.",
+    "간장 1큰술과 참기름 1작은술을 뿌린다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R07",
+   "name": "감자 양파볶음",
+   "style": "볶음",
+   "taste": "담백",
+   "tool": "프라이팬",
+   "minutes": 20,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "potato",
+     "grams": 200
+    },
+    {
+     "ingredient_id": "onion",
+     "grams": 80
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "salt"
+   ],
+   "steps": [
+    "감자와 양파를 채 썬다. 감자는 물에 5분 담갔다 물기를 뺀다.",
+    "기름을 두르고 감자를 6분 볶는다.",
+    "양파와 소금 두 꼬집을 넣고 4분 더 볶는다.",
+    "감자가 투명해지면 끝낸다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R08",
+   "name": "두부 애호박 된장찌개",
+   "style": "국물",
+   "taste": "구수",
+   "tool": "냄비",
+   "minutes": 20,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "tofu",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "zucchini",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "onion",
+     "grams": 50
+    },
+    {
+     "ingredient_id": "potato",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 20
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "doenjang"
+   ],
+   "steps": [
+    "채소와 두부를 한입 크기로 썬다.",
+    "물 400ml에 된장 1큰술을 풀고 감자부터 넣어 끓인다.",
+    "감자가 익으면 양파, 애호박, 두부를 넣고 5분 끓인다.",
+    "대파를 넣고 불을 끈다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R09",
+   "name": "대파 달걀볶음밥",
+   "style": "볶음",
+   "taste": "담백",
+   "tool": "프라이팬",
+   "minutes": 10,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "egg",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 40
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "soy"
+   ],
+   "steps": [
+    "대파를 송송 썰어 기름에 1분 볶는다.",
+    "달걀 2개를 넣고 완전히 익힌다.",
+    "밥 1공기와 간장 1큰술을 넣고 3분 볶는다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R10",
+   "name": "전자레인지 달걀찜",
+   "style": "찜",
+   "taste": "담백",
+   "tool": "전자레인지",
+   "minutes": 10,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "egg",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 10
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "salt"
+   ],
+   "steps": [
+    "큰 내열 그릇에 달걀 2개, 물 100ml, 소금 한 꼬집을 섞는다.",
+    "대파를 넣고 뚜껑을 살짝 열어 덮는다.",
+    "2분 돌리고 저은 뒤, 속까지 익을 때까지 30초씩 더 돌린다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R11",
+   "name": "닭고기 감자조림",
+   "style": "조림",
+   "taste": "짭짤",
+   "tool": "냄비",
+   "minutes": 30,
+   "level": "가끔",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "chicken",
+     "grams": 330
+    },
+    {
+     "ingredient_id": "potato",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "onion",
+     "grams": 80
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "soy",
+    "sugar"
+   ],
+   "steps": [
+    "토막 낸 닭을 끓는 물에 2분 데쳐 헹군다. 생닭은 씻지 않는다.",
+    "닭과 감자, 물 300ml, 간장 2큰술, 설탕 1큰술을 넣고 끓인다.",
+    "중불에서 15분 졸이다 양파를 넣고 5분 더 졸인다.",
+    "가장 두꺼운 곳을 잘라 붉은 곳이 없는지 본다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R12",
+   "name": "새우 양배추볶음",
+   "style": "볶음",
+   "taste": "담백",
+   "tool": "프라이팬",
+   "minutes": 15,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "shrimp",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "cabbage",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "onion",
+     "grams": 50
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "soy"
+   ],
+   "steps": [
+    "새우를 냉장고나 찬물에서 해동하고 껍질을 벗긴다.",
+    "기름을 두르고 양파와 양배추를 4분 볶는다.",
+    "새우를 넣고 속까지 불투명해질 때까지 4분 볶는다.",
+    "간장 1큰술로 간한다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R13",
+   "name": "돼지고기 콩나물볶음",
+   "style": "볶음",
+   "taste": "매콤",
+   "tool": "프라이팬",
+   "minutes": 20,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "pork",
+     "grams": 150
+    },
+    {
+     "ingredient_id": "sprout",
+     "grams": 170
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 20
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "gochujang",
+    "soy"
+   ],
+   "steps": [
+    "돼지고기를 붉은 곳이 없을 때까지 중불에서 7분쯤 볶는다.",
+    "고추장 1큰술, 간장 1작은술을 넣는다.",
+    "콩나물을 넣고 뚜껑을 덮어 5분 익힌다.",
+    "대파를 넣고 1분 볶는다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R14",
+   "name": "알배추 버섯찜",
+   "style": "찜",
+   "taste": "담백",
+   "tool": "전자레인지",
+   "minutes": 15,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "napa",
+     "grams": 250
+    },
+    {
+     "ingredient_id": "enoki",
+     "grams": 75
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 10
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "soy",
+    "sesame"
+   ],
+   "steps": [
+    "알배추를 한입 크기로 썰고 팽이버섯은 밑동을 자른다.",
+    "내열 그릇에 담아 물 2큰술을 넣고 뚜껑을 살짝 열어 덮는다.",
+    "7분 돌린다.",
+    "간장 1큰술, 참기름 1작은술, 대파를 뿌린다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  },
+  {
+   "recipe_id": "R15",
+   "name": "양배추 버섯볶음",
+   "style": "볶음",
+   "taste": "짭짤",
+   "tool": "프라이팬",
+   "minutes": 15,
+   "level": "처음",
+   "servings": 1,
+   "ingredients": [
+    {
+     "ingredient_id": "cabbage",
+     "grams": 200
+    },
+    {
+     "ingredient_id": "oyster_m",
+     "grams": 100
+    },
+    {
+     "ingredient_id": "leek",
+     "grams": 20
+    }
+   ],
+   "seasonings": [
+    "rice",
+    "oil",
+    "salt"
+   ],
+   "steps": [
+    "양배추를 채 썰고 버섯은 찢는다.",
+    "기름을 두르고 대파를 1분 볶는다.",
+    "양배추와 버섯을 넣고 센불에서 5분 볶는다.",
+    "소금 두 꼬집으로 간한다."
+   ],
+   "review": "팀이 만들어 보기 전 초안"
+  }
+ ],
+ "sessions": [
+  {
+   "session_id": "S01",
+   "meals": 3,
+   "people": 1,
+   "budget": 20000,
+   "allergies": [
+    "달걀"
+   ],
+   "tools": [
+    "프라이팬",
+    "전자레인지"
+   ],
+   "max_minutes": 20
+  }
+ ],
+ "plan_logs": []
+}
