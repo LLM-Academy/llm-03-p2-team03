@@ -11,9 +11,14 @@
 | 위치 | 내용 |
 |---|---|
 | [`research/`](research/) | 팀 조사 노트 |
+| [`.claude/skills/`](.claude/skills/) | 팀 공용 AI 스킬 |
 | [`yujin/`](yujin/) | 개인 초안: 조사 노트, 기획 문서, 시제품, 시험 |
 
 팀 공통 규칙은 [AGENTS.md](AGENTS.md)를 먼저 읽습니다.
+
+## 시장 조사
+
+부전시장 현장조사는 [필드워크 계획](yujin/fieldwork-plan.md)과 [조사표](yujin/data/market_survey.csv)를, 후기 수집은 [수집 기준](yujin/collection-rules.md)을 씁니다.
 
 ## 키
 
