@@ -6,7 +6,7 @@ const won = (n) => Math.round(n).toLocaleString("ko-KR") + "원";
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 ? a : b); };
 const ro = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return w + (c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? "으로" : "로"); };
 let D = null, result = null, notice = null, editing = null, message = "";
-const blank = () => ({ slots: [], people: 1, budget: "", allergies: [], noAllergy: false, allergyText: "", dislikeText: "", diets: [], likes: [], tools: [], maxMinutes: 20, pantry: D.seasonings.map((s) => s.seasoning_id), prices: {}, soldOut: [], bought: {} });
+const blank = () => ({ slots: [], people: 1, budget: "", base: D.delivery_base.price, paid: null, finished: false, allergies: [], noAllergy: false, allergyText: "", dislikeText: "", diets: [], likes: [], tools: [], maxMinutes: 20, pantry: D.seasonings.map((s) => s.seasoning_id), prices: {}, soldOut: [], bought: {} });
 let S = null;
 
 // 글자는 모두 textContent로 넣어, 입력한 말이 화면 코드로 실행되지 않게 한다.
@@ -63,7 +63,9 @@ function viewInput() {
     message && h("p", { class: "notice" + (message.startsWith("예시") ? " ok" : ""), role: "status" }, message),
     h("section", {}, h("h2", {}, "언제 먹나요?"), table, count),
     h("section", {}, h("h2", {}, "몇 명이 먹나요?"), people),
-    h("section", {}, h("h2", {}, h("label", { for: "budget" }, "장보기 예산은 얼마인가요?")), h("div", { class: "row" }, h("input", { id: "budget", class: "field money", type: "number", inputmode: "numeric", min: 1000, step: 1000, value: S.budget, oninput: (e) => { S.budget = e.target.value; } }), "원")),
+    h("section", {}, h("h2", {}, h("label", { for: "budget" }, "장보기 예산은 얼마인가요?")), h("div", { class: "row" }, h("input", { id: "budget", class: "field money", type: "number", inputmode: "numeric", min: 1000, step: 1000, value: S.budget, oninput: (e) => { S.budget = e.target.value; } }), "원"),
+      h("p", { class: "gap" }, h("label", { for: "base" }, "평소 배달 한 끼 금액")), h("div", { class: "row" }, h("input", { id: "base", class: "field money", type: "number", inputmode: "numeric", min: 1000, step: 500, value: S.base, oninput: (e) => { S.base = e.target.value; } }), "원"),
+      h("p", { class: "hint" }, "배달보다 얼마나 아꼈는지 견줄 때 씁니다. 평소 시키는 금액으로 바꾸세요.")),
     h("section", { class: "stack" }, h("h2", {}, "알레르기가 있나요?"), box, text("allergyText", "allergyText", "목록에 없으면 직접 쓰세요", "예: 복숭아, 돼지고기"), safety()),
     h("section", {}, h("h2", {}, "어떤 조리기구가 있나요?"), chips("tools", ["프라이팬", "냄비", "전자레인지"]), h("p", { class: "hint" }, "프라이팬과 냄비는 가스나 인덕션이 있을 때 고르세요.")),
     h("details", { class: "more" }, h("summary", {}, "시간, 취향, 집에 있는 양념 고르기"), h("div", { class: "stack" },
@@ -78,9 +80,9 @@ function viewInput() {
 }
 
 function submit() {
-  const miss = [!S.slots.length && "먹을 때", !(Number(S.budget) >= 1000) && "예산(1,000원 이상)", !S.noAllergy && !S.allergies.length && !S.allergyText.trim() && "알레르기(없으면 '없음')", !S.tools.length && "조리기구"].filter(Boolean);
+  const miss = [!S.slots.length && "먹을 때", !(Number(S.budget) >= 1000) && "예산(1,000원 이상)", !(Number(S.base) >= 1000) && "배달 한 끼 금액(1,000원 이상)", !S.noAllergy && !S.allergies.length && !S.allergyText.trim() && "알레르기(없으면 '없음')", !S.tools.length && "조리기구"].filter(Boolean);
   if (miss.length) { message = `아직 고르지 않은 것이 있습니다: ${miss.join(", ")}`; return viewInput(); }
-  S.prices = {}; S.soldOut = []; S.bought = {}; notice = null; editing = null;
+  S.prices = {}; S.soldOut = []; S.bought = {}; S.paid = null; S.finished = false; notice = null; editing = null;
   result = Planner.plan(D, cond());
   viewPlan();
 }
@@ -94,11 +96,45 @@ function why(r) {
 const unknownNote = () => result.unknown.length ? h("p", { class: "notice", role: "alert" }, `"${result.unknown.join(", ")}" 항목은 우리 재료표에 없는 말이라 걸러 내지 못했습니다. 재료를 직접 확인하세요.`) : null;
 const noticeBox = () => notice ? h("p", { class: "notice ok", role: "status" }, notice) : null;
 
+// 아낀 금액 카드. 장보기 전에는 예상, 마친 뒤에는 실제로 낸 돈으로 계산한다.
+function savedCard(redraw) {
+  const cost = S.finished && S.paid != null ? S.paid : result.total, r = Planner.savings(Number(S.base), result.meals, S.people, cost), n = won(Math.abs(r.saved)), max = Math.max(r.delivery, r.cost) || 1;
+  const [lead, big] = r.saved > 0 ? ["배달했을 때보다", S.finished ? `${n} 더 아꼈어요` : `${n} 아낄 수 있어요`] : r.saved < 0 ? ["배달했을 때보다", S.finished ? `이번에는 ${n} 더 들었어요` : `${n} 더 들어요`] : ["배달했을 때와", "금액이 같아요"];
+  const line = (cls, name, v) => h("div", { class: "cmp" }, h("span", {}, name), h("i", { class: cls, style: `width:${v / max * 100}%` }), h("b", {}, won(v)));
+  return h("section", { class: "saved", id: "saved", "data-saved": r.saved, "aria-label": "배달과 견준 금액" },
+    h("p", { class: "hero" + (r.saved < 0 ? " over" : "") }, h("span", {}, lead), h("strong", {}, big)),
+    line("deliv", `배달 ${result.meals * S.people}끼`, r.delivery), line("shopb", S.finished ? "시장 장보기" : "예상 장보기", r.cost),
+    h("p", { class: "hint" }, `배달 한 끼 ${won(Number(S.base))} 기준${S.people > 1 ? `, ${S.people}명` : ""}. 집에 있던 쌀과 양념값은 빠져 있습니다.`),
+    h("details", {}, h("summary", { id: "base-open" }, "기준 바꾸기"), h("form", { class: "price-form", onsubmit: (e) => { e.preventDefault(); const v = Number(document.getElementById("base-new").value); if (v >= 1000) { S.base = v; redraw(); } } },
+      h("label", { for: "base-new", class: "vh" }, "배달 한 끼 금액"), h("input", { id: "base-new", class: "field", type: "number", inputmode: "numeric", min: 1000, value: S.base, required: true }), h("button", { type: "submit" }, "바꾸기"))));
+}
+
+function finish() {
+  for (const i of result.items) if (i.packs > 0) { const b = S.bought[i.id] || { packs: 0, price: 0 }; S.bought[i.id] = { packs: b.packs + i.packs, price: (b.packs * b.price + i.cost) / (b.packs + i.packs) }; }
+  recount(); S.finished = true; S.paid = Math.round(result.total); notice = null; viewDone();
+}
+
+function viewDone() {
+  show(savedCard(viewDone), h("h1", {}, "장보기를 마쳤습니다"), noticeBox(),
+    h("section", {}, h("h2", {}, h("label", { for: "paid" }, "실제로 낸 돈")), h("form", { class: "price-form", onsubmit: (e) => { e.preventDefault(); const v = Number(document.getElementById("paid").value); if (!(v >= 0)) return; S.paid = v; notice = `실제로 낸 ${won(v)}으로 다시 계산했습니다.`; viewDone(); } },
+      h("input", { id: "paid", class: "field", type: "number", inputmode: "numeric", min: 0, value: S.paid, required: true }), h("button", { type: "submit", id: "repay" }, "고치기")), h("p", { class: "hint" }, "처음 값은 장보기 목록의 합계입니다. 영수증과 다르면 고치세요.")),
+    h("section", { class: "stack" }, h("button", { type: "button", class: "primary", id: "menu", onclick: () => { notice = null; viewPlan(); } }, "식단과 레시피 보기"), h("button", { type: "button", class: "text", id: "report", onclick: viewReport }, "월 리포트 예시 보기"), h("button", { type: "button", class: "text", onclick: viewInput }, "새 식단 짜기")));
+}
+
+function viewReport() {
+  const ex = D.monthly_example, base = Number(S.base), m = Planner.monthly(base, ex.people, ex.weeks), max = Math.max(...m.weeks.map((w) => w.saved), 1);
+  show(h("p", { class: "notice", id: "example" }, `${ex.label}. 이번에 장본 금액은 들어 있지 않습니다.`),
+    h("section", { class: "saved", id: "month", "data-saved": m.saved }, h("p", { class: "hero" + (m.saved < 0 ? " over" : "") }, h("span", {}, "이번 달은 총"), h("strong", {}, `${won(Math.abs(m.saved))} ${m.saved < 0 ? "더 들었어요" : "아꼈어요"}`)),
+      h("ol", { class: "weeks" }, m.weeks.map((w) => h("li", {}, h("b", {}, w.saved < 0 ? "-" + won(-w.saved) : won(w.saved)), h("i", { style: `height:${Math.max(0, w.saved) / max * 130}px` }), h("span", {}, w.week)))),
+      h("p", {}, `해 먹은 ${m.meals}끼, 장보기 ${won(m.cost)}`), h("p", { class: "hint" }, `배달 한 끼 ${won(base)} × ${m.meals}끼 − 장보기 ${won(m.cost)}. ${ex.people}인 기준입니다.`)),
+    h("h1", {}, "월 리포트"), h("section", { class: "stack" }, h("button", { type: "button", class: "primary", id: "back", onclick: viewDone }, "이번 장보기로 돌아가기")));
+}
+
 function viewPlan() {
   if (!result.menu.length) return viewEmpty();
   const left = result.items.filter((i) => i.leftG > 0 && !i.unused);
-  show(
-    h("h1", {}, `${result.meals}끼 식단을 짰습니다`), noticeBox(), unknownNote(),
+  show(savedCard(viewPlan),
+    h("h1", {}, `${result.meals}끼 식단${S.finished ? "과 레시피" : "을 짰습니다"}`), noticeBox(), unknownNote(),
     result.short && h("p", { class: "notice" }, `이 조건과 예산으로는 ${result.asked}끼 중 ${result.meals}끼까지 됩니다. 예산을 올리거나 끼니를 줄여 보세요.`),
     h("div", { class: "total" }, h("b", { id: "total" }, won(result.total)), h("span", {}, `예산 ${won(result.budget)}`)),
     h("div", { class: "bar", role: "img", "aria-label": `예산의 ${Math.round(result.total / result.budget * 100)}퍼센트 사용` }, h("i", { style: `width:${Math.min(100, result.total / result.budget * 100)}%` })),
@@ -108,10 +144,10 @@ function viewPlan() {
       h("p", { class: "hint" }, `${r.minutes}분 · ${r.tool} · ${r.ingredients.map((x) => `${D.ingredients.find((g) => g.ingredient_id === x.ingredient_id).name} ${x.grams * S.people}g`).join(", ")}`),
       h("p", {}, why(r)),
       h("details", {}, h("summary", {}, `만드는 법 보기`), h("ol", {}, r.steps.map((t) => h("li", {}, t))), h("p", { class: "hint" }, `1인분 기준 · ${r.review}`)),
-      h("button", { type: "button", class: "swap", onclick: () => swapMeal(i) }, "이 끼니 바꾸기")))),
+      !S.finished && h("button", { type: "button", class: "swap", onclick: () => swapMeal(i) }, "이 끼니 바꾸기")))),
     left.length > 0 && h("section", {}, h("h2", {}, "장을 보고 나면 남는 재료"), h("p", {}, left.map((i) => `${i.name} ${Math.round(i.leftG)}g`).join(", ")), h("p", { class: "hint" }, "시장에서 파는 단위대로 사기 때문에 남습니다. 뼈와 껍질 무게가 들어 있습니다.")),
     safety(),
-    h("section", { class: "stack" }, h("button", { type: "button", class: "primary", id: "shop", onclick: () => { notice = null; viewShop(); } }, "이 식단으로 장보기"), h("button", { type: "button", class: "text", onclick: viewInput }, "조건 고치기")));
+    h("section", { class: "stack" }, S.finished ? h("button", { type: "button", class: "primary", id: "saved-back", onclick: viewDone }, "아낀 금액 보기") : h("button", { type: "button", class: "primary", id: "shop", onclick: () => { notice = null; viewShop(); } }, "이 식단으로 장보기"), h("button", { type: "button", class: "text", onclick: viewInput }, "조건 고치기")));
 }
 
 function viewEmpty() {
@@ -158,19 +194,21 @@ function viewShop() {
       !got && editing !== i.id && h("div", { class: "acts" },
         h("button", { type: "button", class: "buy", onclick: () => { const b = S.bought[i.id]; S.bought[i.id] = b ? { packs: b.packs + i.packs, price: (b.packs * b.price + i.cost) / (b.packs + i.packs) } : { packs: i.packs, price: i.price }; notice = null; refresh(); } }, "샀어요"),
         h("button", { type: "button", class: "dear", onclick: () => { editing = i.id; viewShop(); const el = document.getElementById("real"); if (el) el.focus(); } }, "비싸요"),
-        h("button", { type: "button", class: "gone", onclick: () => { S.soldOut = [...S.soldOut, i.id]; replan(i.id, `${josa(i.name, "이", "가")} 없어서`); } }, "없어요")),
+        h("button", { type: "button", class: "gone", onclick: () => { S.soldOut = [...S.soldOut, i.id]; replan(i.id, `${josa(i.name, "이", "가")} 없어서`); } }, "없어요"),
+        h("button", { type: "button", class: "big", onclick: () => { S.soldOut = [...S.soldOut, i.id]; replan(i.id, `${josa(i.name, "은", "는")} 파는 양이 많아서`); } }, "양이 많아요")),
       editing === i.id && h("form", { class: "price-form", onsubmit: (e) => { e.preventDefault(); const v = Number(document.getElementById("real").value); if (!(v > 0)) return; S.prices[i.id] = v; replan(i.id, `${i.name} 값이 ${won(v)}이라서`); } },
         h("label", { for: "real", class: "vh" }, `${i.name} ${i.pack}의 실제 가격`), h("input", { id: "real", class: "field", type: "number", inputmode: "numeric", min: 1, placeholder: `${i.pack} 실제 가격`, required: true }), h("button", { type: "submit" }, "다시 짜기")));
   };
   const done = result.items.every((i) => i.packs === 0);
   show(
-    h("h1", {}, done ? "장보기를 마쳤습니다" : "부전시장 장보기 목록"), noticeBox(), unknownNote(),
+    h("h1", {}, "부전시장 장보기 목록"), noticeBox(), unknownNote(),
     h("div", { class: "total" }, h("b", { id: "total" }, won(result.total)), h("span", {}, `예산 ${won(result.budget)}`)),
     h("p", { class: "hint" }, `쓴 돈 ${won(result.spent)}, 앞으로 살 것 ${won(result.more)}. 품목 순서는 현장조사 전 임시 순서입니다.`),
     zones.map((z) => { const list = result.items.filter((i) => i.zone === z); return list.length ? h("section", {}, h("h2", {}, z), h("ul", { class: "items" }, list.map(card))) : null; }),
-    h("section", { class: "stack" }, h("button", { type: "button", class: done ? "primary" : "", id: "menu", onclick: () => { notice = null; viewPlan(); } }, "식단과 레시피 보기"), h("button", { type: "button", class: "text", onclick: viewInput }, "조건부터 다시 고르기")));
+    h("section", { class: "stack" }, h("button", { type: "button", class: "primary", id: "finish", onclick: finish }, done ? "장보기 완료" : "남은 것도 다 샀어요, 장보기 완료"), h("button", { type: "button", id: "menu", onclick: () => { notice = null; viewPlan(); } }, "식단과 레시피 보기"), h("button", { type: "button", class: "text", onclick: viewInput }, "조건부터 다시 고르기")));
 }
-function refresh() { const ids = result.menu; const b = Planner.basket(ids, D, cond()); result = { ...result, ...b, remain: result.budget - b.total }; viewShop(); }
+function recount() { const b = Planner.basket(result.menu, D, cond()); result = { ...result, ...b, remain: result.budget - b.total }; }
+function refresh() { recount(); viewShop(); }
 
 fetch("./assets/sample.json").then((r) => { if (!r.ok) throw new Error(r.status); return r.json(); }).then((d) => { D = d; S = blank(); viewInput(); }).catch(() => {
   show(h("h1", {}, "가격표를 불러오지 못했습니다"), h("p", {}, "파일을 더블클릭하면 브라우저가 데이터를 막습니다. 이 폴더의 터미널에서 아래 명령을 실행한 뒤 ", h("code", {}, "http://localhost:8000"), " 을 여세요."), h("p", {}, h("code", {}, "python -m http.server 8000")), h("p", {}, "Microsoft Store가 열리면 ", h("code", {}, "py -m http.server 8000"), " 을 쓰세요."));

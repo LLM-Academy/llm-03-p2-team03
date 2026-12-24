@@ -38,7 +38,7 @@
       if (d) return `${d} (${p.name})`;
     }
     const out = r.ingredients.find((x) => (c.soldOut || []).includes(x.ingredient_id));
-    if (out) return `${ix.ing[out.ingredient_id].name} 품절`;
+    if (out) return `${ix.ing[out.ingredient_id].name} 뺌`;
     if (!(c.tools || []).includes(r.tool)) return `${r.tool} 없음`;
     if (r.minutes > (c.maxMinutes || 999)) return `${r.minutes}분 걸림`;
     const s = r.seasonings.find((x) => !(c.pantry || []).includes(x));
@@ -126,6 +126,18 @@
     return { ...plan(data, { ...c, meals: 0 }), menu: o.menu, meals: o.menu.length, asked: c.meals, short: o.menu.length < c.meals, remain: c.budget - o.b.total, ...o.b };
   }
 
-  const api = { plan, swap, basket, blockReason, unknownWords, ALLERGENS, DIET };
+  // 배달보다 아낀 금액. 배달 한 끼 금액 × 끼니 수 × 인원 − 장보기 금액. 더 썼으면 음수 그대로 돌려준다.
+  function savings(base, meals, people, cost) {
+    const delivery = base * meals * people;
+    return { delivery, cost, saved: delivery - cost };
+  }
+
+  function monthly(base, people, weeks) {
+    const list = weeks.map((w) => ({ week: w.week, meals: w.meals, ...savings(base, w.meals, people, w.spent) }));
+    const sum = (k) => list.reduce((s, w) => s + w[k], 0);
+    return { weeks: list, meals: sum("meals"), cost: sum("cost"), delivery: sum("delivery"), saved: sum("saved") };
+  }
+
+  const api = { savings, monthly, plan, swap, basket, blockReason, unknownWords, ALLERGENS, DIET };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Planner = api;
 })(typeof window !== "undefined" ? window : globalThis);

@@ -42,6 +42,9 @@ const server = http.createServer((q, s) => { const f = path.join(ROOT, q.url ===
     await click("#demo"); await fits("조건 화면"); await shot("1-input");
     await click("#make"); const a = await total(), m1 = await js(`[...document.querySelectorAll("[data-recipe]")].map(e=>e.dataset.recipe)`);
     ok(w, "예시 조건 → 3끼, 예산 이하", m1.length === 3 && a <= 20000, `${a}원`); await fits("식단 화면");
+    const sv = () => js(`Number(document.querySelector("#saved").dataset.saved)`), txt = (q) => js(`document.querySelector("${q}").textContent`);
+    ok(w, "맨 위에 아낄 금액 = 배달 45,000원 − 총액", (await js(`document.querySelector("#app").firstElementChild.id`)) === "saved" && (await sv()) === 45000 - a && (await txt("#saved")).includes("아낄 수 있어요"), `${await sv()}원`);
+    ok(w, "기준 금액과 빠진 재료값 표시", /15,000원 기준.*쌀과 양념값은 빠져/.test(await txt("#saved")));
     ok(w, "달걀 메뉴 없음", !m1.some((x) => ["R09", "R10"].includes(x)));
     await js(`document.querySelectorAll("details").forEach(d=>d.open=true)`); await fits("레시피 펼친 화면"); await js(`document.querySelectorAll("details").forEach(d=>d.open=false)`); await shot("2-plan");
     await click(".swap"); const m2 = await js(`[...document.querySelectorAll("[data-recipe]")].map(e=>e.dataset.recipe)`);
@@ -52,9 +55,16 @@ const server = http.createServer((q, s) => { const f = path.join(ROOT, q.url ===
     ok(w, "없어요 → 품목이 빠지고 까닭 안내", (await js(`!document.querySelector('[data-item="${gone}"]')&&/없어서/.test(document.querySelector(".notice").textContent)`)) && (await total()) <= 20000); await shot("4-soldout");
     const before = await total(); await click(".dear"); await fits("가격 입력"); await js(`(()=>{const e=document.querySelector("#real");e.value=9000;document.querySelector(".price-form").requestSubmit()})()`); await sleep(80);
     ok(w, "비싸요 → 다시 계산", /9,000원이라서/.test(await js(`document.querySelector(".notice").textContent`)) && (await total()) <= 20000, `${before}원 → ${await total()}원`); await shot("5-price"); await fits("재구성 화면");
+    const bigId = await js(`document.querySelector(".big").closest("li").dataset.item`); await click(".big");
+    ok(w, "양이 많아요 → 그 재료를 빼고 다시 짬", await js(`!document.querySelector('[data-item="${bigId}"]')&&/파는 양이 많아서/.test(document.body.textContent)`));
     for (let i = 0; i < 12 && (await js(`!!document.querySelector(".buy")`)); i++) await click(".buy");
-    ok(w, "모두 사면 마침 안내", (await h1()) === "장보기를 마쳤습니다"); await shot("6-done");
-    await click("#menu"); ok(w, "막다른 화면 없음", await js(`!!document.querySelector("#shop")`));
+    const paid = await total(); await click("#finish");
+    ok(w, "장보기 완료 → 실제 금액으로 계산", (await h1()) === "장보기를 마쳤습니다" && (await sv()) === 45000 - paid && (await txt("#saved")).includes("더 아꼈어요"), `${await sv()}원`); await fits("아낀 금액 화면"); await shot("6-done");
+    const put = async (q, v, b) => { await js(`document.querySelector("${q}").value=${v}`); await js(`document.querySelector("${q}").closest("form").requestSubmit()`); await sleep(60); };
+    await put("#paid", 50000); ok(w, "배달보다 더 쓰면 그대로 알림", (await txt("#saved")).includes("이번에는 5,000원 더 들었어요"));
+    await put("#base-new", 20000); ok(w, "기준 바꾸기 → 다시 계산", (await sv()) === 10000);
+    await put("#base-new", 15000); await click("#report"); ok(w, "월 리포트: 예시 표시와 172,000원", (await txt("#example")).includes("예시 기록") && (await txt("#month")).includes("172,000원 아꼈어요")); await fits("월 리포트"); await shot("7-report"); await click("#back");
+    await click("#menu"); ok(w, "막다른 화면 없음", await js(`!!document.querySelector("#saved-back")`));
     ok(w, "콘솔 오류·404 0건", !errors.length, errors.join(" / ")); ws.close();
   }
   try { await Promise.all([390, 375, 320].map((w) => session(w).catch((e) => ok(w, "시험 중단", false, e.message)))); }

@@ -55,6 +55,14 @@ const sw = P.swap(D, base, demo.menu.map((m) => m.recipe_id), 1);
 check("17 한 끼만 교체", base, sw); assert.strictEqual(sw.menu[0].recipe_id, demo.menu[0].recipe_id); assert.strictEqual(sw.menu[2].recipe_id, demo.menu[2].recipe_id); assert.notStrictEqual(sw.menu[1].recipe_id, demo.menu[1].recipe_id);
 assert.deepStrictEqual(P.plan(D, base).menu, demo.menu);
 
+// 아낀 금액: 기획서 v3 화면 예시의 숫자가 그대로 나오는지, 더 쓴 경우를 숨기지 않는지 본다.
+assert.deepStrictEqual(P.savings(15000, 5, 1, 24500), { delivery: 75000, cost: 24500, saved: 50500 });
+assert.strictEqual(P.savings(15000, 3, 2, 30000).saved, 60000);
+assert.strictEqual(P.savings(4000, 3, 1, 14087).saved, -2087);
+const mon = P.monthly(D.delivery_base.price, D.monthly_example.people, D.monthly_example.weeks);
+assert.deepStrictEqual([mon.saved, mon.meals, mon.cost, ...mon.weeks.map((w) => w.saved)], [172000, 18, 98000, 50500, 34000, 51500, 36000]);
+const demoSaved = P.savings(D.delivery_base.price, demo.meals, 1, demo.total).saved; assert.strictEqual(demoSaved, 45000 - demo.total);
+
 // 조건을 섞은 3,000가지로 안전 규칙을 다시 확인한다.
 let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, pick = (a, p) => a.filter(() => rnd() < p);
 const keep = rows.length, t0 = Date.now();
@@ -72,4 +80,5 @@ for (let i = 0; i < 400; i++) {
 }
 rows.length = keep;
 rows.forEach((r) => console.log("| " + r.join(" | ") + " |"));
-console.log(`\n통과: 고정 시험 ${keep}개 + 무작위 3,000개 + 전수 대조 ${brute}개(그중 예산 부족 ${tight}개) (${Date.now() - t0}ms)`);
+console.log(`\n아낀 금액: 시연 조건 ${demoSaved.toLocaleString()}원, 월 리포트 예시 ${mon.saved.toLocaleString()}원 (기획서 v3 예시와 일치)`);
+console.log(`통과: 고정 시험 ${keep}개 + 무작위 3,000개 + 전수 대조 ${brute}개(그중 예산 부족 ${tight}개) (${Date.now() - t0}ms)`);

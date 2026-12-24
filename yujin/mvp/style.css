@@ -45,13 +45,25 @@ details.more > div { padding-bottom:20px; }
 .items > li { background:var(--card); border:1px solid var(--line); padding:14px; margin-bottom:8px; }
 .items .name { display:flex; justify-content:space-between; gap:12px; font-size:18px; font-weight:700; font-variant-numeric:tabular-nums; }
 .items .done { opacity:.75; }
-.acts { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:10px; }
+.acts { display:grid; grid-template-columns:repeat(2,1fr); gap:8px; margin-top:10px; }
 .acts button { padding:8px 4px; }
 .price-form { display:flex; gap:8px; margin-top:10px; }
 .price-form input { flex:1; min-width:0; }
 .stack > * + * { margin-top:8px; }
 .stack > button { display:block; }
 .slots td { vertical-align:top; }
+.gap { margin-top:18px; font-weight:700; }
+section.saved { margin-top:0; background:var(--card); border:1px solid var(--line); padding:14px; }
+.hero { background:var(--green); color:#fff; padding:14px 16px; margin-bottom:12px; }
+.hero.over { background:var(--ink); }
+.hero span { display:block; }
+.hero strong { display:block; font-size:25px; line-height:1.25; letter-spacing:-.03em; font-variant-numeric:tabular-nums; }
+.cmp { display:grid; grid-template-columns:96px 1fr auto; gap:10px; align-items:center; margin:6px 0; font-variant-numeric:tabular-nums; }
+.cmp i { display:block; height:18px; background:var(--green); min-width:2px; }
+.cmp i.deliv { background:var(--red); }
+.weeks { list-style:none; display:grid; grid-template-columns:repeat(4,1fr); gap:10px; align-items:end; margin:0 0 12px; padding:0; text-align:center; font-variant-numeric:tabular-nums; }
+.weeks b { display:block; font-size:14px; }
+.weeks i { display:block; background:var(--green); margin:4px 0; }
 .vh { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%); }
 code { background:var(--card); padding:2px 5px; }
-@media (max-width:360px) { h1 { font-size:26px; } main, .top { padding-left:14px; padding-right:14px; } }
+@media (max-width:360px) { .cmp { grid-template-columns:82px 1fr auto; gap:6px; font-size:14px; } .weeks { gap:6px; } .weeks b { font-size:12px; } .hero strong { font-size:23px; } h1 { font-size:26px; } main, .top { padding-left:14px; padding-right:14px; } }

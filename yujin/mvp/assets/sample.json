@@ -836,5 +836,36 @@
    "max_minutes": 20
   }
  ],
- "plan_logs": []
+ "plan_logs": [],
+ "delivery_base": {
+  "price": 15000,
+  "source": "데일리팝 2026-06-19 기사의 가정값. 통계가 아님",
+  "url": "https://www.dailypop.kr/news/articleView.html?idxno=99707"
+ },
+ "monthly_example": {
+  "label": "예시 기록 (실제 사용 기록 아님)",
+  "people": 1,
+  "weeks": [
+   {
+    "week": "1주",
+    "meals": 5,
+    "spent": 24500
+   },
+   {
+    "week": "2주",
+    "meals": 4,
+    "spent": 26000
+   },
+   {
+    "week": "3주",
+    "meals": 5,
+    "spent": 23500
+   },
+   {
+    "week": "4주",
+    "meals": 4,
+    "spent": 24000
+   }
+  ]
+ }
 }
