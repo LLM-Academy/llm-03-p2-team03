@@ -137,8 +137,8 @@ const themed = (t) => menus().filter((r) => r.themes.includes(t));
 
 // 집에 있는 것. 양념은 다 있다고 켜 두고 없는 것을 끄게 하고, 냉장고 재료는 있는 것만 켜게 한다.
 const SEASON = [["장류", ["soy", "doenjang", "gochujang"]], ["기본 양념", ["rice", "salt", "sugar", "chili", "pepper", "sesame_seed", "vinegar", "rice_wine", "syrup"]], ["기름", ["oil", "sesame", "perilla_oil", "olive_oil", "butter"]], ["소스", ["ketchup", "mayo", "fish_sauce", "oyster_sauce"]], ["가루", ["flour", "starch", "fry_mix"]]];
-// 냉장고 질문에 바로 보이는 재료. 메뉴에 자주 쓰이거나 흔히 남는 것으로 팀이 고른 초안이다. 나머지는 이름으로 찾는다.
-const QUICK = ["egg", "tofu", "onion", "leek", "kimchi", "potato", "zucchini", "pork"];
+// 집에 있는 재료 질문에 바로 보이는 것. 자취생 집에 흔한 것으로 팀이 고른 초안이다. 나머지는 이름으로 찾는다.
+const HOME = [["냉장고", ["egg", "kimchi", "tofu", "onion", "leek", "potato"]], ["냉동·가공식품", ["mandu", "spam", "vienna", "tuna", "fishcake"]]], QUICK = HOME.flatMap((x) => x[1]);
 const findFood = (q) => { const w = q === "계란" ? "달걀" : q; return D.ingredients.filter((i) => i.name.includes(w) || i.kind === w).map((i) => i.ingredient_id); };
 // 목록에 적지 않은 재료도 마지막 칸에 모두 나오게 한다.
 const shelves = (list, all, last) => { const put = new Set(list.flatMap((x) => x[1])), rest = all.filter((id) => !put.has(id)); return [...list.map(([n, ids]) => [n, ids.filter((id) => all.includes(id))]), ...(rest.length ? [[last, rest]] : [])]; };
@@ -184,19 +184,19 @@ const ASK = [
     h("div", { class: "pills" }, yes, no),
     shelves(SEASON, all, "그 밖에").map(([n, ids]) => [h("p", { class: "lbl" }, n), stock("pantry", ids, (id) => D.seasonings.find((s) => s.seasoning_id === id).name, light)]),
     about("끈 양념이 들어가는 메뉴는 빠집니다. 양념값은 장보기 금액에 들어 있지 않습니다.")]; } },
-  { q: "빨리 써야 할 재료가 있나요?", ok: () => true, body: () => {
+  { q: "집에 어떤 재료가 있나요?", ok: () => true, body: () => {
     const name = (id) => food(id).name, quick = h("div", {}), found = h("div", { id: "found", "aria-live": "polite" });
     const none = btn("pick row", () => { S.have = []; field.value = ""; draw(); }, h("b", { class: "grow" }, "없어요, 다 살게요"), mark()); none.id = "have-none";
     const field = h("input", { id: "find", class: "field", type: "search", maxlength: 20, autocomplete: "off", placeholder: "예: 당근", oninput: () => draw() });
     // 검색칸은 그대로 두고 단추만 다시 그린다. 찾아서 고른 것은 검색어를 지워도 남는다.
     const draw = (id) => {
       const q = field.value.trim(), hits = q ? findFood(q) : [], more = [...new Set([...S.have.filter((x) => !QUICK.includes(x)), ...hits])];
-      quick.replaceChildren(stock("have", QUICK, name, draw)); none.setAttribute("aria-pressed", String(!S.have.length));
+      quick.replaceChildren(...HOME.flatMap(([n, ids]) => [h("p", { class: "lbl" }, n), stock("have", ids, name, draw)])); none.setAttribute("aria-pressed", String(!S.have.length));
       found.replaceChildren(...[more.length > 0 && stock("have", more, name, draw), q && !hits.length && h("p", { class: "hint" }, `'${q}'${josa(q, "은", "는").slice(q.length)} 재료표에 없습니다. 넘어가도 됩니다.`)].filter(Boolean));
       const same = id && app.querySelector(`[data-have="${id}"]`); if (same) same.focus({ preventScroll: true });
     };
-    draw(); return [none, h("p", { class: "lbl" }, "냉장고에 있으면 고르세요"), quick, h("label", { for: "find", class: "lbl" }, "다른 재료 찾기"), field, found,
-      about("고른 재료를 쓰는 메뉴가 나오기 쉬워집니다. 넉넉히 있다고 보고 장보기에서 뺍니다.", "나머지는 식단을 짠 뒤 장보기 화면에서 뺄 수 있습니다.")]; } },
+    draw(); return [none, quick, h("label", { for: "find", class: "lbl" }, "다른 재료 찾기"), field, found,
+      about("고른 재료를 쓰는 메뉴를 먼저 고릅니다. 넉넉히 있다고 보고 장보기에서 뺍니다.", "나머지는 식단을 짠 뒤 장보기 화면에서 뺄 수 있습니다.")]; } },
   { q: "가려 먹는 것이 있나요?", ok: () => S.diet !== null, no: "하나를 고르세요", body: () => [
     h("div", { class: "grid2" }, [["", "🍽️", "없어요"], ["채식", "🥕", "채식"], ["돼지고기 제외", "🐖", "돼지고기 제외"], ["해산물", "🐟", "해산물까지"]].map(([v, e, n]) => pick("tile", S.diet === v, () => { S.diet = v; }, h("span", { class: "emo", "aria-hidden": "true" }, e), mark(), h("b", {}, n)))),
     about("채식은 고기, 생선, 달걀을 뺍니다. 해산물까지는 고기만 뺍니다.")] },
@@ -515,8 +515,9 @@ const VIEWS = { plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask:
 const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
 Promise.all([load("../assets/sample.json"), load("./nutrition.json"), load("./extra.json")]).then(([d, n, x]) => {
   N = { ...n, foods: { ...x.foods, ...n.foods } }; const own = new Set(d.ingredients.map((i) => i.ingredient_id)), night = x.nights.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: ["night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));
+  const easy = x.easy.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: ["meal", "night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));
   const sweet = x.desserts.map((r) => ({ style: "디저트", taste: "달콤", level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: ["dessert"], themes: [] }));
-  D = { ...d, ingredients: [...d.ingredients, ...x.ingredients.filter((i) => !own.has(i.ingredient_id))], recipes: [...d.recipes.map((r) => ({ ...r, fits: r.fits || (x.night.includes(r.recipe_id) ? ["meal", "night"] : ["meal"]), themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) })), ...night, ...sweet] };
+  D = { ...d, ingredients: [...d.ingredients, ...x.ingredients.filter((i) => !own.has(i.ingredient_id))], recipes: [...d.recipes.map((r) => ({ ...r, fits: r.fits || (x.night.includes(r.recipe_id) ? ["meal", "night"] : ["meal"]), themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) })), ...easy, ...night, ...sweet] };
   S = blank(); history.replaceState(now, ""); render(); })
   .catch(() => app.replaceChildren(h("h1", {}, "가격표를 불러오지 못했습니다"), h("p", {}, "인터넷 연결을 확인하고 다시 여세요. 파일을 더블클릭해서 열었다면 mvp 폴더에서 python -m http.server 8000 을 실행하고 http://localhost:8000/mobile/ 을 여세요.")));
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("./sw.js").catch(() => {});

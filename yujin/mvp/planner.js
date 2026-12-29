@@ -49,42 +49,48 @@
   }
 
   // 필요한 양을 판매 단위로 올림해 실제 낼 돈을 계산한다. 이미 산 것은 먼저 쓰고 다시 값을 매기지 않는다.
-  function basket(menu, data, c, ix) {
+  // lean이면 금액만 센다. 식단을 고를 때 수만 번 부르므로 품목 목록을 만들지 않는다.
+  function basket(menu, data, c, ix, lean) {
     ix = ix || index(data);
     const need = {}, people = c.people || 1, bought = c.bought || {}, prices = c.prices || {}, have = c.have || [];
     // 집에 있다고 고른 재료는 넉넉히 있다고 보고 사지 않는다.
     for (const r of menu) for (const x of r.ingredients) if (!have.includes(x.ingredient_id)) need[x.ingredient_id] = (need[x.ingredient_id] || 0) + x.grams * people;
     const items = [], spent = Object.values(bought).reduce((s, b) => s + b.packs * b.price, 0);
     let more = 0, waste = 0;
-    for (const id of new Set([...Object.keys(need), ...Object.keys(bought)])) {
+    for (const id of Object.keys(bought).length ? new Set([...Object.keys(need), ...Object.keys(bought)]) : Object.keys(need)) {
       const i = ix.ing[id], g = need[id] || 0, had = bought[id] ? bought[id].packs : 0;
       const price = prices[id] != null ? prices[id] : i.price;
       const packs = Math.max(0, Math.ceil((g - had * i.pack_g) / i.pack_g - 1e-9));
       const left = (packs + had) * i.pack_g - g;
       more += packs * price;
       waste += left / i.pack_g * price;
-      items.push({ id, name: i.name, zone: i.zone, stall: i.stall, pack: i.pack_label, needG: g, leftG: left, packs, had, price, changed: prices[id] != null, cost: packs * price, paid: bought[id] ? bought[id].packs * bought[id].price : 0, source: i.source, assumption: i.assumption, unused: g === 0 });
+      if (!lean) items.push({ id, name: i.name, zone: i.zone, stall: i.stall, pack: i.pack_label, needG: g, leftG: left, packs, had, price, changed: prices[id] != null, cost: packs * price, paid: bought[id] ? bought[id].packs * bought[id].price : 0, source: i.source, assumption: i.assumption, unused: g === 0 });
     }
     return { items, spent, more, total: spent + more, waste };
   }
 
   // 같은 메뉴가 겹치거나 단백질 재료가 없는 끼니에는 벌점을 준다. thrift는 예산이 빠듯할 때 쓰는 값싼 기준이다.
-  const PROTEIN = ["tofu", "egg", "pork", "chicken", "mackerel", "shrimp", "soybean", "beef", "ham", "tuna", "crabstick", "fishcake", "cutlass", "croaker", "squid", "octopus", "crab", "clam", "mussel", "mussel_shell", "abalone", "pork_rib", "pollack", "oyster", "cockle"];
+  const PROTEIN = ["tofu", "egg", "pork", "chicken", "mackerel", "shrimp", "soybean", "beef", "ham", "tuna", "crabstick", "fishcake", "cutlass", "croaker", "squid", "octopus", "crab", "clam", "mussel", "mussel_shell", "abalone", "pork_rib", "pollack", "oyster", "cockle", "mandu", "spam", "vienna"];
 
   // 자리마다 어울리는 메뉴만 놓는다. c.kinds가 없으면 모든 자리를 끼니로 본다.
   const fits = (r, kind) => !kind || (r.fits || ["meal"]).includes(kind);
   const kindAt = (c, i) => (c.kinds || [])[i];
 
+  // 메뉴마다 한 번만 살펴보고 적어 둔다.
+  const seen = new WeakMap(), hasProtein = (r) => { if (!seen.has(r)) seen.set(r, r.ingredients.some((x) => PROTEIN.includes(x.ingredient_id) && x.grams >= 20)); return seen.get(r); };
+
   function score(menu, data, c, ix, thrift) {
-    const b = basket(menu, data, c, ix), count = {};
+    const b = basket(menu, data, c, ix, true), count = {};
     menu.forEach((r) => { count[r.recipe_id] = (count[r.recipe_id] || 0) + 1; });
     const repeat = Object.values(count).reduce((s, n) => s + (n - 1) * n / 2, 0);
     const likes = menu.filter((r) => (c.likes || []).some((l) => r.style === l || r.taste === l)).length;
     // 고른 맛은 값 차이보다 앞세우되, 같은 메뉴가 겹치는 것보다는 뒤에 둔다. 예산은 언제나 지킨다.
     const liked = menu.filter((r) => (r.themes || []).some((t) => (c.themes || []).includes(t))).length;
     if (thrift) return { b, value: b.total + b.waste * 0.01 };
-    const plain = menu.filter((r) => !r.ingredients.some((x) => PROTEIN.includes(x.ingredient_id) && x.grams >= 20)).length;
-    return { b, value: b.more + b.waste * 0.4 + repeat * 20000 + plain * 2500 - likes * 1500 - liked * 12000 };
+    // 집에 있다고 고른 재료는 종류마다 한 번은 쓰게 한다. 같은 메뉴가 겹치는 것보다는 뒤에 두고, 양념처럼 조금 드는 것은 세지 않는다.
+    const used = (c.have || []).filter((id) => menu.some((r) => r.ingredients.some((x) => x.ingredient_id === id && x.grams >= 20))).length;
+    const plain = menu.filter((r) => !hasProtein(r)).length;
+    return { b, value: b.more + b.waste * 0.4 + repeat * 20000 + plain * 2500 - likes * 1500 - liked * 12000 - used * 12000 };
   }
 
   // 넓이를 제한한 탐색(beam search). 같은 조건이면 언제나 같은 답이 나온다.
@@ -103,17 +109,35 @@
     return beam.length ? beam[0].menu : null;
   }
 
+  // 한 자리만 비운 식단에 메뉴 하나를 넣었을 때의 점수를 빠르게 어림한다. score와 식이 같고, 더하는 순서만 달라 소수점 끝이 다를 수 있다.
+  function guess(rest, c, ix) {
+    const need = {}, count = new Map(), people = c.people || 1, bought = c.bought || {}, prices = c.prices || {}, have = c.have || [], home = new Set();
+    const uses = (r) => r.ingredients.filter((x) => x.grams >= 20 && have.includes(x.ingredient_id)).map((x) => x.ingredient_id);
+    const extra = (r) => (hasProtein(r) ? 0 : 2500) - ((c.likes || []).some((l) => r.style === l || r.taste === l) ? 1500 : 0) - ((r.themes || []).some((t) => (c.themes || []).includes(t)) ? 12000 : 0);
+    const cost = (id, g) => { const i = ix.ing[id], had = bought[id] ? bought[id].packs : 0, price = prices[id] != null ? prices[id] : i.price, packs = Math.max(0, Math.ceil((g - had * i.pack_g) / i.pack_g - 1e-9)); return packs * price + ((packs + had) * i.pack_g - g) / i.pack_g * price * 0.4; };
+    const add = (to, r) => { for (const x of r.ingredients) if (!have.includes(x.ingredient_id)) to[x.ingredient_id] = (to[x.ingredient_id] || 0) + x.grams * people; return to; };
+    let base = 0;
+    for (const r of rest) { add(need, r); base += (count.get(r.recipe_id) || 0) * 20000 + extra(r); count.set(r.recipe_id, (count.get(r.recipe_id) || 0) + 1); uses(r).forEach((id) => home.add(id)); }
+    for (const id of new Set([...Object.keys(need), ...Object.keys(bought)])) base += cost(id, need[id] || 0);
+    base -= home.size * 12000;
+    return (r) => {
+      let v = base + (count.get(r.recipe_id) || 0) * 20000 + extra(r); const more = add({}, r);
+      for (const id in more) v += cost(id, (need[id] || 0) + more[id]) - (need[id] || bought[id] ? cost(id, need[id] || 0) : 0);
+      return v - new Set(uses(r).filter((id) => !home.has(id))).size * 12000;
+    };
+  }
+
   // 끼니가 많으면 위의 탐색만으로는 같은 메뉴가 몰린다. 한 끼씩 바꿔 보며 점수가 나아질 때만 바꾼다.
   function spreadOut(menu, kept, pool, data, c, ix) {
     let best = menu, value = score(menu, data, c, ix).value;
     for (let pass = 0; pass < 6; pass++) {
       const before = value;
-      for (let k = kept; k < menu.length; k++) for (const r of pool) {
-        if (!fits(r, kindAt(c, k))) continue;
+      for (let k = kept; k < menu.length; k++) { const near = guess(best.filter((_, i) => i !== k), c, ix); for (const r of pool) {
+        if (!fits(r, kindAt(c, k)) || near(r) > value + 1) continue; // 나아질 가망이 없으면 건너뛴다
         const next = best.slice(); next[k] = r;
         const s = score(next, data, c, ix);
         if (s.b.total <= c.budget && s.value < value) { best = next; value = s.value; }
-      }
+      } }
       if (value === before) break;
     }
     return best;
@@ -150,7 +174,7 @@
       .filter((o) => o.b.total <= c.budget).sort((a, z) => a.value - z.value);
     if (!options.length) return null;
     const o = options[0];
-    return { ...plan(data, { ...c, meals: 0 }), menu: o.menu, meals: o.menu.length, asked: c.meals, short: o.menu.length < c.meals, remain: c.budget - o.b.total, ...o.b };
+    return { ...plan(data, { ...c, meals: 0 }), menu: o.menu, meals: o.menu.length, asked: c.meals, short: o.menu.length < c.meals, remain: c.budget - o.b.total, ...basket(o.menu, data, c, ix) };
   }
 
   // 배달보다 아낀 금액. 배달 한 끼 금액 × 끼니 수 × 인원 − 장보기 금액. 더 썼으면 음수 그대로 돌려준다.

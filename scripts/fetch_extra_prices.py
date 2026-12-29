@@ -1,6 +1,6 @@
 """KAMIS 부산 전통시장 표에 없는 재료의 부산 소매가를 받아 yujin/data/extra_prices_<오늘>.csv 로 저장한다.
 
-실행: python scripts/fetch_extra_prices.py      (.env 의 DATA_GO_KR_KEY, 약 25회 호출)
+실행: python scripts/fetch_extra_prices.py      (.env 의 DATA_GO_KR_KEY, 약 30회 호출)
 - 쇠고기·돼지갈비·표고버섯·단호박: aT 일별 도·소매 가격 https://www.data.go.kr/data/15156057/openapi.do (시장 이름 없는 부산 값)
 - 나머지: 한국소비자원 생필품 가격 https://www.data.go.kr/data/15158701/openapi.do
   부산 판매점의 가운데 값. 부산 값이 없으면 전국 가운데 값을 쓰고 그렇게 적는다.
@@ -14,7 +14,8 @@ import probe_market_apis as P
 sys.stdout.reconfigure(encoding="utf-8")
 GOODS = {"우유": ("224", 1000), "햄": ("1694", 300), "베이컨": ("1509", 330), "참치": ("572", 150), "게맛살": ("1212", 300),
          "어묵": ("1217", 400), "라면": ("237", 600), "소면": ("821", 900), "당면": ("1185", 300), "스파게티": ("1772", 500),
-         "김치": ("1436", 1900), "카레가루": ("333", 100), "식빵": ("1341", 420), "슬라이스치즈": ("1610", 360), "양송이버섯": ("931", 100)}
+         "김치": ("1436", 1900), "카레가루": ("333", 100), "식빵": ("1341", 420), "슬라이스치즈": ("1610", 360), "양송이버섯": ("931", 100),
+         "냉동만두": ("1680", 900), "캔햄": ("1263", 200), "비엔나": ("1256", 600)}
 AT_SRC, PRICE_SRC = "https://www.data.go.kr/data/15156057/openapi.do", "https://www.data.go.kr/data/15158701/openapi.do"
 P.KEY = P.load_key()
 
