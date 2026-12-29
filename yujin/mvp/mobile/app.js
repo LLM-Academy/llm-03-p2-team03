@@ -606,7 +606,7 @@ function viewShop() {
     !S.finished && marketMap(),
     ["채소", "두부·콩나물", "달걀·정육", "수산", "과일·가공식품"].map((z) => { const l = result.items.filter((i) => i.zone === z); return l.length > 0 && [h("h2", {}, z), h("div", { class: "card list" }, l.map(row))]; }),
     used.length > 0 && [h("h2", {}, "집에 있어서 뺐어요"), h("div", { class: "chips" }, used.map((id) => btn("chipb", () => { atHome(id); again(); }, ing(id), food(id).name, icon("close"))))],
-    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. [가설] 두부, 콩나물, 김치는 안내도에 따로 없어 '부식' 골목으로 어림잡았습니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기")), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
+    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. 골목을 길 끝까지 이어 그려서 품목이 바뀌는 자리도 어림입니다. [가설] 두부, 콩나물, 김치는 안내도에 따로 없어 '부식' 골목으로 어림잡았습니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기")), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
     S.finished ? act("finish", "primary", () => go("saved"), "아낀 금액 보기") : act("finish", "primary", finish, done === result.items.length ? "장보기 완료" : "남은 것도 다 샀어요, 장보기 완료")] };
 }
 function itemSheet(i) {

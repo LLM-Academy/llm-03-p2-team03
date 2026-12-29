@@ -4,12 +4,14 @@
   "use strict";
   // 자리는 원본 안내도를 1850px로 줄였을 때의 좌표다. 지하철 길이 가로로 눕도록 돌려서 그린다.
   const spot = ([x, y]) => [(0.545 * x - 0.839 * y + 905) * 0.285, (0.839 * x + 0.545 * y - 885) * 0.285], at = (p) => spot(p).map((n) => n.toFixed(1)).join(" "), line = (l) => "M" + l.map(at).join("L");
+  // 골목이 만나는 곳까지 길을 따라 이어 그린다. 안내도의 이름표보다 길게 뻗은 곳이 있어 품목이 바뀌는 자리는 어림이다.
+  const MID = [940, 1088], EAST = [1050, 905], SOUTH = [1140, 1195];
   const ALLEY = {
-    farm: ["농산물·채소거리", [[512, 1095], [628, 1028]]], vegfruit: ["채소·과일거리", [[702, 1192], [830, 1122]], [[588, 1190], [646, 1280]]], side: ["농산물·야채·부식거리", [[704, 1490], [800, 1332]]],
-    fruitveg: ["과일·야채거리", [[838, 1290], [950, 1372]]], dryside: ["건어물·부식·야채거리", [[900, 1180], [1058, 1282]]], vegsalt: ["야채·과일·젓갈거리", [[1012, 1392], [1118, 1232]]],
-    seaveg: ["해산물·야채·젓갈거리", [[955, 1050], [1040, 915]]], fish: ["생선·해산물·어묵거리", [[1060, 880], [1140, 748]]], live: ["해산물·생선·족발·활어거리", [[1055, 965], [1128, 1150]]],
-    dry: ["건어물거리", [[838, 940], [915, 1062]]], dry2: ["건어물·부식거리", [[972, 812], [1032, 900]]], fruit: ["과일거리", [[668, 875], [722, 968]], [[768, 818], [828, 915]], [[838, 778], [895, 868]]],
-    meat: ["축산물거리", [[1150, 1202], [1242, 1282]]], nuts: ["어묵·식육·건과류·죽거리", [[962, 1100], [1098, 1192]]], grain: ["쌀·곡물거리", [[738, 772], [830, 722]]],
+    farm: ["농산물·채소거리", [[512, 1097], [645, 1021]]], vegfruit: ["채소·과일거리", [[575, 1061], [622, 1235], [660, 1290]], [[622, 1235], [830, 1124], MID]], side: ["농산물·야채·부식거리", [[690, 1512], [823, 1286], MID]],
+    fruitveg: ["과일·야채거리", [[823, 1286], [1003, 1415]]], dryside: ["건어물·부식·야채거리", [[887, 1176], [1076, 1298]]], vegsalt: ["야채·과일·젓갈거리", [[1003, 1415], SOUTH]],
+    seaveg: ["해산물·야채·젓갈거리", [MID, EAST]], fish: ["생선·해산물·어묵거리", [EAST, [1150, 735]]], live: ["해산물·생선·족발·활어거리", [EAST, [1062, 985], SOUTH]],
+    dry: ["건어물거리", [[828, 915], MID]], dry2: ["건어물·부식거리", [[955, 770], EAST]], fruit: ["과일거리", [[650, 840], [815, 1132]], [[750, 785], [828, 915]], [[838, 736], [985, 1012]]],
+    meat: ["축산물거리", [SOUTH, [1250, 1290]]], nuts: ["어묵·식육·건과류·죽거리", [MID, SOUTH]], grain: ["쌀·곡물거리", [[750, 785], [838, 736]]],
   };
   // 재료 종류마다 색이 남을 골목. 이름에 그 품목이 적힌 골목 가운데 대표 품목이 같은 곳만 고른다.
   const KIND = { veg: ["farm", "vegfruit", "side", "fruitveg", "dryside", "vegsalt"], fruit: ["fruit"], fish: ["fish", "seaveg", "live"], dried: ["dry", "dry2"], salted: ["seaveg", "vegsalt"], meat: ["meat", "nuts"], nut: ["nuts"], grain: ["grain"], cake: ["fish", "nuts"], side: ["side", "dryside", "dry2"] };
@@ -31,7 +33,7 @@
     const s = el("svg", { viewBox: "0 0 384 293", class: "mapart", role: "img", "aria-label": label }), on = (id) => !keep || keep.includes(id);
     for (const l of AREA) s.append(el("path", { d: line(l) + "Z", fill: "#dcd6cd", stroke: "#dcd6cd", "stroke-width": 5, "stroke-linejoin": "round" }));
     const way = (l, color, w) => el("path", { d: line(l), fill: "none", stroke: color, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" });
-    for (const l of ROAD) s.append(way(l, "#fffaf0", 9));
+    for (const l of [...ROAD, ...Object.values(ALLEY).flatMap((a) => a.slice(1))]) s.append(way(l, "#fffaf0", 14));
     // 기찻길과 지하철 길. 품목 색과 헷갈리지 않게 갈색으로만 그린다.
     s.append(way([[560, 725], [1300, 290]], "#b9a48f", 3), way([[880, 1935], [1760, 560]], "#8a7362", 7));
     const pill = (t, x, y, w, high, cls) => s.append(el("rect", { x: x - w / 2, y: y - high / 2, width: w, height: high, rx: cls === "exit" ? 5 : high / 2, fill: cls === "exit" ? "#fbe5a6" : "#fffaf0", stroke: "#3d2b1f", "stroke-width": 1.5 }), el("text", { x, y: y + .5, class: cls }, t));
@@ -40,12 +42,12 @@
     // 1호선 부전역 출구. 자리는 안내도를 따르되 글자가 겹치지 않게 조금 벌렸다.
     for (const [t, x, y, w] of [["1번 출구", 226, 229, 50], ["3번", 268, 229, 28], ["2번", 237, 278, 28], ["4번", 268, 278, 28], ["5번", 335, 229, 28], ["7번", 366, 229, 28], ["6번", 335, 278, 28], ["8번", 366, 278, 28]]) pill(t, x, y, w, 18, "exit");
     const lines = GROUP.flatMap(([, color, list]) => list.map((id) => [id, color])).sort((a, b) => on(a[0]) - on(b[0]));
-    // 아낀 금액의 형광펜처럼 테두리 없이, 양 끝을 비스듬히 잘라 칠한다.
-    const pen = (l, color) => {
-      const [a, b] = l.map(spot), d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], p = (o, along, side) => `${(o[0] + u[0] * along - u[1] * side).toFixed(1)} ${(o[1] + u[1] * along + u[0] * side).toFixed(1)}`;
-      return el("path", { d: `M${p(a, -1, -6)}L${p(b, 4, -5.5)}L${p(b, 0, 6)}L${p(a, -4, 5.5)}Z`, fill: color, "fill-opacity": .82, stroke: color, "stroke-opacity": .82, "stroke-width": .8, "stroke-linejoin": "round" });
-    };
-    for (const [id, color] of lines) for (const l of ALLEY[id].slice(1)) { const p = pen(l, on(id) ? color : GREY); p.setAttribute("data-alley", id); if (on(id)) p.setAttribute("data-on", ""); s.append(p); }
+    // 아낀 금액의 형광펜처럼 테두리 없이 칠한다. 한 묶음으로 비치게 해 만나는 자리가 얼룩지지 않는다.
+    const pen = el("g", { opacity: .88 }), ends = Object.values(ALLEY).flatMap((a) => a.slice(1)).flat().map(String);
+    for (const [id, color] of lines) for (const l of ALLEY[id].slice(1)) { const p = way(l, on(id) ? color : GREY, 10); p.setAttribute("stroke-linecap", "butt"); p.setAttribute("data-alley", id); if (on(id)) p.setAttribute("data-on", ""); pen.append(p);
+      // 다른 골목과 만나는 끝만 둥글게 메워 모서리가 삐져나오지 않는다.
+      for (const q of [l[0], l.at(-1)]) if (ends.filter((e) => e === String(q)).length > 1) { const [x, y] = spot(q); pen.append(el("circle", { cx: x, cy: y, r: 5, fill: on(id) ? color : GREY })); } }
+    s.append(pen);
     for (const [t, , list, where] of GROUP) if (list.some(on)) for (const [x, y] of where) pill(t, x, y, t.split(" ")[1].length * 11 + 35, 21, "group");
     return s;
   }
