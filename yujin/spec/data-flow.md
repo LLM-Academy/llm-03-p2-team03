@@ -18,15 +18,18 @@
 |---|---|---|---|
 | ingredient_id | 재료 번호 | onion | 팀 |
 | pack_label, pack_g | 파는 단위와 무게 | 1kg, 1000 | KAMIS 단위, 일부 가정 |
-| price, source | 값과 근거 | 2330 | KAMIS 부산 2026-12-23 |
-| allergens | 알레르기 | 두부는 대두 | 표시 대상 목록을 보고 팀이 붙임 |
+| price, source | 값과 근거 | 2160 | aT 부전시장 2026-12-24 |
+| origin, price_date | 조사한 곳과 날짜 | 부전시장, 2026-12-24 | 재료마다 다름 |
+| allergens | 알레르기 (앱에서 18가지 중 고름) | 두부는 대두, 앞다리살은 돼지고기 | 표시 대상 목록을 보고 팀이 붙임 |
 | stall | 점포 | [현장조사 필요] | 현장조사 |
 
 **레시피 (recipes)**
 | 칸 | 쉬운 뜻 | 예시 | 출처 |
 |---|---|---|---|
 | recipe_id, name | 번호와 이름 | R01, 두부 양파 덮밥 | 팀 초안 |
-| tool, minutes | 기구와 시간 | 프라이팬, 15 | 팀 초안 |
+| tool, minutes | 기구와 시간. 기구가 둘이면 쉼표로 잇고 모두 있어야 한다 | 찜기, 냄비 · 40 | 팀 초안, 농정원. 식약처 레시피는 시간이 없어 추정 |
+| source, review | 공공데이터 출처와 확인 상태 | 농정원 레시피 21: 미역국 | `scripts/add_public_recipes.py` |
+| flour_g | 반죽에 쓰는 밀가루 g, 열량 계산용 | 50 | 농정원·식약처 |
 | ingredients, seasonings | 재료 양과 양념 | 두부 150g | 팀 초안 |
 
 **조건 (sessions)**

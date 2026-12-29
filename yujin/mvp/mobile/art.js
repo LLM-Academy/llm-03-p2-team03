@@ -1,0 +1,76 @@
+/* 직접 그린 그림. 사진이 아니며, 실제 요리 모습과 다를 수 있다. 여기의 글자는 모두 고정값이다. */
+(function () {
+  "use strict";
+  // 재료 그림: 40×40 칸
+  const ING = {
+    onion: '<path d="M20 6c2 5 12 8 12 17 0 7-6 11-12 11S8 30 8 23c0-9 10-12 12-17z" fill="#d9924a"/><path d="M20 10c-5 6-6 16 0 24M20 10c5 6 6 16 0 24" fill="none" stroke="#b06f2e" stroke-width="1.4"/>',
+    leek: '<path d="M17 36V18L9 5M20 36V4M23 36V18l8-13" fill="none" stroke="#4d9a4f" stroke-width="4" stroke-linecap="round"/><path d="M20 25v11" stroke="#f1f3e4" stroke-width="10" stroke-linecap="round"/>',
+    potato: '<path d="M8 22c0-9 8-14 16-12s11 9 8 16-12 9-18 6-6-6-6-10z" fill="#c9a062"/><g fill="#94703a"><circle cx="16" cy="18" r="1.4"/><circle cx="25" cy="17" r="1.2"/><circle cx="21" cy="26" r="1.4"/></g>',
+    cabbage: '<circle cx="20" cy="21" r="14" fill="#a9cf7a"/><path d="M20 35V15M20 24l-9-7M20 24l9-7M20 31l-8-4M20 31l8-4" fill="none" stroke="#e9f3d2" stroke-width="2" stroke-linecap="round"/>',
+    zucchini: '<rect x="4" y="14" width="30" height="12" rx="6" transform="rotate(-18 20 20)" fill="#6fae55"/><path d="M9 25l21-7" stroke="#b4da92" stroke-width="2" stroke-linecap="round"/><path d="M33 13l4-3" stroke="#456f34" stroke-width="4" stroke-linecap="round"/>',
+    napa: '<path d="M20 4c9 4 11 14 8 24-1 5-4 8-8 8s-7-3-8-8C9 18 11 8 20 4z" fill="#d6e58d"/><path d="M20 12v23M20 22l-6-7M20 22l6-7" fill="none" stroke="#fbfbea" stroke-width="3" stroke-linecap="round"/>',
+    oyster_m: '<path d="M12 20v13M20 18v17M28 20v13" stroke="#efe6d3" stroke-width="5" stroke-linecap="round"/><g fill="#9c8f80"><ellipse cx="12" cy="17" rx="8" ry="5"/><ellipse cx="28" cy="17" rx="8" ry="5"/><ellipse cx="20" cy="11" rx="9" ry="6"/></g>',
+    enoki: '<g stroke="#f0e3bf" stroke-width="3" stroke-linecap="round"><path d="M16 35L10 13M18 35l-2-25M21 35l1-26M24 35l5-22"/></g><g fill="#dcc68c"><circle cx="10" cy="12" r="4"/><circle cx="16" cy="8" r="4"/><circle cx="23" cy="8" r="4"/><circle cx="29" cy="12" r="4"/></g><path d="M14 33h12" stroke="#c9a76a" stroke-width="5" stroke-linecap="round"/>',
+    sprout: '<g fill="none" stroke="#f0ecd6" stroke-width="3" stroke-linecap="round"><path d="M10 12c2 10 0 16 6 22M20 10c-2 10 3 14 0 25M30 13c-4 8 0 14-6 21"/></g><g fill="#e8c541"><ellipse cx="10" cy="10" rx="5" ry="4"/><ellipse cx="20" cy="8" rx="5" ry="4"/><ellipse cx="30" cy="11" rx="5" ry="4"/></g>',
+    tofu: '<path d="M6 15l14-7 14 7-14 7z" fill="#fffdf3"/><path d="M6 15v12l14 7V22z" fill="#eee7d2"/><path d="M34 15v12l-14 7V22z" fill="#e0d7bd"/>',
+    egg: '<path d="M20 5c7 0 12 11 12 18s-5 12-12 12S8 30 8 23 13 5 20 5z" fill="#f0cfa4"/><ellipse cx="16" cy="15" rx="3" ry="5" fill="#fae6cb"/>',
+    pork: '<path d="M6 20c0-8 8-12 16-11s13 7 12 14-9 10-16 9S6 28 6 20z" fill="#e58a86"/><path d="M11 17c6-4 12 2 20-1M10 24c7-3 12 3 20 0" fill="none" stroke="#fbe3dc" stroke-width="3" stroke-linecap="round"/>',
+    chicken: '<path d="M14 26c-7-6-4-17 6-19 9-1 14 7 11 14-3 6-10 8-17 5z" fill="#e2a45f"/><path d="M15 25l-6 6" stroke="#f6ead6" stroke-width="5" stroke-linecap="round"/><circle cx="7" cy="31" r="3" fill="#f6ead6"/><circle cx="10" cy="34" r="3" fill="#f6ead6"/>',
+    mackerel: '<path d="M4 21c7-9 18-9 25-1l7-6v14l-7-6C22 30 11 30 4 21z" fill="#4c7f9c"/><path d="M5 22c8 5 16 5 23 0-7 7-17 7-23 0z" fill="#dfe9ec"/><path d="M13 16l2 4M18 15l2 5M23 17l1 4" stroke="#274c63" stroke-width="1.8"/><circle cx="9" cy="20" r="1.4" fill="#fff"/>',
+    shrimp: '<path d="M30 12c-9-6-22 0-20 11 1 7 9 10 15 7" fill="none" stroke="#ee8a63" stroke-width="8" stroke-linecap="round"/><path d="M17 11l3 6M11 18l6 2M12 27l5-3" stroke="#fbd3bf" stroke-width="1.6"/><path d="M25 30l7 3M25 30l5-5" stroke="#d96a42" stroke-width="3" stroke-linecap="round"/><circle cx="29" cy="11" r="1.4" fill="#2a1a14"/>',
+  };
+  const svg = (box, body, cls) => { const t = document.createElement("template"); t.innerHTML = `<svg viewBox="${box}" class="${cls || ""}" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">${body}</svg>`; return t.content.firstChild; };
+  // 따로 그리지 않은 재료는 이모지로 보여 준다.
+  const EMOJI = { sweet_potato: "🍠", strawberry: "🍓", banana: "🍌", apple: "🍎", walnut: "🌰", almond: "🥜", bread: "🍞", cheese: "🧀", ramen: "🍜", somen: "🍝", eggplant: "🍆", red_chili: "🌶️", garlic: "🧄", ginger: "🫚", scallion: "🌱", carrot: "🥕", cucumber: "🥒", spinach: "🥬", chives: "🌿", bell_pepper: "🫑", paprika: "🫑", perilla: "🍃", broccoli: "🥦", tomato: "🍅", cherry_tomato: "🍅", big_napa: "🥬", soybean: "🫘", beef: "🥩", cutlass: "🐟", croaker: "🐟", anchovy: "🐟", squid: "🦑", octopus: "🐙", crab: "🦀", clam: "🐚", mussel: "🦪", mussel_shell: "🦪", abalone: "🐚", kelp: "🌿", seaweed: "🌿", salted_shrimp: "🦐", lemon: "🍋", pear: "🍐", milk: "🥛", ham: "🥓", tuna: "🥫", crabstick: "🦀", fishcake: "🍢", kimchi: "🥬", button_m: "🍄", glass_noodle: "🍜", king_oyster: "🍄", shiitake: "🍄", minari: "🌿", lettuce: "🥬", eolgari: "🥬", sweet_potato: "🍠", kabocha: "🎃", sticky_rice: "🍚", mung_bean: "🫘", apple: "🍎", persimmon: "🍊", banana: "🍌", pineapple: "🍍", peanut: "🥜", walnut: "🌰", pollack: "🐟", laver: "🍙", oyster: "🦪", cockle: "🐚", pork_rib: "🍖", somen: "🍜", spaghetti: "🍝", bread: "🍞", cheese: "🧀", curry: "🍛", ramen: "🍜" };
+  Object.assign(ING, { radish: '<path d="M12 14c0-5 16-5 16 0 1 9-2 17-8 23-6-6-9-14-8-23z" fill="#fbfaf0"/><path d="M12 15c1-5 15-5 16 0-4 3-12 3-16 0z" fill="#b9d98a"/><path d="M20 12V3M17 12L11 5M23 12l6-7" stroke="#5b9a4c" stroke-width="3" stroke-linecap="round"/>' });
+  ING.green_chili = ING.shishito = '<path d="M10 11c12-2 22 8 22 24-10-2-20-10-22-24z" fill="#5fa64c"/><path d="M11 12L7 6" stroke="#3f7a35" stroke-width="3" stroke-linecap="round"/>';
+  const draw = (id) => ING[id] || (EMOJI[id] ? `<text x="20" y="30" font-size="28" text-anchor="middle">${EMOJI[id]}</text>` : '<circle cx="20" cy="20" r="12" fill="#a9cf7a"/>');
+  const ing = (id) => svg("0 0 40 40", draw(id), "ing");
+
+  const SPOTS = [[0, -20, 1.5], [-32, 6, 1.35], [30, 8, 1.35], [0, 26, 1.2], [-20, -34, 1], [26, -30, 1], [-34, 34, .9], [34, 34, .9]];
+  // 카드 밖으로 걸치는 둥근 접시. 바탕이 없다.
+  // 사진이 있으면 사진을, 없으면 그림을 쓴다.
+  function plate(r) {
+    const ph = window.PHOTOS[r.recipe_id];
+    if (ph) { const s = document.createElement("span"), im = new Image(); s.className = "plate"; im.src = "./photos/" + ph.file; im.alt = ""; s.append(im); return s; }
+    const food = r.style === "국물" ? "#c98544" : r.taste === "매콤" ? "#e8774a" : "#fbf1da", ids = r.ingredients.map((x) => x.ingredient_id);
+    const fill = SPOTS.map((s, k) => k < Math.max(6, ids.length) ? `<g transform="translate(${100 + s[0] * 1.15 - 22 * s[2]} ${100 + s[1] * 1.15 - 22 * s[2]}) rotate(${k * 47 % 60 - 30} ${22 * s[2]} ${22 * s[2]}) scale(${s[2] * 1.1})">${draw(ids[k % ids.length])}</g>` : "").join("");
+    return svg("0 0 200 200", `<circle cx="100" cy="100" r="98" fill="#fff"/><circle cx="100" cy="100" r="97" fill="none" stroke="#0001" stroke-width="2"/><circle cx="100" cy="100" r="82" fill="${food}"/><circle cx="100" cy="100" r="82" fill="none" stroke="#0000000f" stroke-width="5"/>${fill}`, "plate");
+  }
+  // 로고(LOGO.png)에서 오려 낸 스티커
+  const sticker = (n) => { const im = new Image(); im.src = `./stickers/${n}.png`; im.alt = ""; im.className = "stk stk-" + n; return im; };
+
+  // 마스코트 스크랩. 장찌는 장보기와 돈, 표고는 시간, 쌀냥은 요리를 맡는다. paper를 주면 테이프로 붙인 종이 조각에 얹는다.
+  const scrap = (n, paper) => { const s = document.createElement("span"), im = new Image(); s.className = "scrap" + (paper ? " paper " + paper : ""); s.dataset.mascot = n; s.setAttribute("aria-hidden", "true"); im.src = `./mascots/${n}.webp`; im.alt = ""; s.append(im); return s; };
+
+  // 부엌 그림. 누르는 단추는 app.js가 이 위에 겹쳐 놓는다.
+  const kitchen = () => svg("0 0 360 330", `
+    <rect width="360" height="330" rx="22" fill="#fdeeda"/><path d="M0 70h360M0 105h360M0 140h360M0 175h360" stroke="#c9d8e2" stroke-width="2"/>
+    <rect x="192" y="106" width="150" height="10" rx="3" fill="#b98a52"/>
+    <g stroke="#4a3423" stroke-width="2"><rect x="200" y="84" width="72" height="22" rx="4" fill="#e2c27c"/><rect x="200" y="64" width="72" height="20" rx="4" fill="#ecd29a"/><path d="M203 64q33-26 66 0z" fill="#d9b264"/><circle cx="236" cy="49" r="4" fill="#b98a52"/></g><path d="M212 74h48M212 95h48" stroke="#b98a52" stroke-width="2" stroke-dasharray="6 5"/>
+    <g stroke="#4a3423" stroke-width="2"><path d="M294 36h38l-6 46h-26z" fill="#cfe6ee"/><rect x="292" y="28" width="42" height="9" rx="4" fill="#4a3423"/><path d="M300 82h26l5 24h-36z" fill="#ef7f63"/></g><path d="M297 58h32l-3 23h-26z" fill="#9cc58a"/><circle cx="313" cy="95" r="4" fill="#fffaf0"/>
+    <rect x="18" y="106" width="150" height="10" rx="3" fill="#b98a52"/>
+    <rect x="32" y="38" width="122" height="68" rx="9" fill="#fffaf0" stroke="#4a3423" stroke-width="2"/><rect x="41" y="47" width="76" height="50" rx="5" fill="#5b4636"/><path d="M50 88l20-34" stroke="#fff3" stroke-width="7"/><rect x="123" y="48" width="25" height="12" rx="2" fill="#16382a"/><g fill="#c9c7b8"><circle cx="129" cy="70" r="3.5"/><circle cx="141" cy="70" r="3.5"/><circle cx="129" cy="81" r="3.5"/><circle cx="141" cy="81" r="3.5"/></g><rect x="124" y="90" width="22" height="6" rx="3" fill="#ef7f63"/>
+    <rect x="0" y="222" width="360" height="14" fill="#fbfaf3"/><rect x="0" y="234" width="360" height="96" fill="#86c2b1"/><g fill="none" stroke="#4a3423" stroke-width="2"><rect x="16" y="246" width="100" height="72" rx="6"/><rect x="130" y="246" width="100" height="72" rx="6"/><rect x="244" y="246" width="100" height="72" rx="6"/></g><g fill="#e2c27c"><rect x="60" y="254" width="14" height="4" rx="2"/><rect x="174" y="254" width="14" height="4" rx="2"/><rect x="288" y="254" width="14" height="4" rx="2"/></g>
+    <rect x="131" y="247" width="98" height="70" rx="5" fill="#5f9a89"/><g stroke="#4a3423" stroke-width="2"><path d="M154 262q0-9 9-9h34q9 0 9 9v43q0 7-7 7h-38q-7 0-7-7z" fill="#fffaf0"/><path d="M154 280h52v22q0 10-7 10h-38q-7 0-7-10z" fill="#f0c95a"/><rect x="172" y="286" width="16" height="16" rx="5" fill="#4a3423"/><circle cx="180" cy="267" r="6" fill="#ef7f63"/></g>
+    <rect x="245" y="247" width="98" height="70" rx="5" fill="#fffaf0" stroke="#4a3423" stroke-width="2"/><g fill="#ef7f63"><circle cx="258" cy="256" r="3.500"/><circle cx="270" cy="256" r="3.500"/><circle cx="330" cy="256" r="3.500"/></g><path d="M254 266h80" stroke="#4a3423" stroke-width="4" stroke-linecap="round"/><rect x="255" y="273" width="78" height="38" rx="5" fill="#5b4636"/><path d="M262 300h64" stroke="#c9c7b8" stroke-width="2"/><path d="M280 299q14-20 28 0z" fill="#f0c95a"/>
+    <rect x="34" y="212" width="292" height="11" rx="3" fill="#4a3423"/><path d="M62 211h84M222 211h84" stroke="#e2632f" stroke-width="4" stroke-linecap="round"/>
+    <path d="M56 184h96l-9 22a8 8 0 0 1-7 4H72a8 8 0 0 1-7-4z" fill="#6b5443"/><path d="M150 189l48-12" stroke="#7a4b2a" stroke-width="9" stroke-linecap="round"/><path d="M66 184q38-16 76 0z" fill="#f0c95a"/>
+    <rect x="224" y="158" width="82" height="52" rx="9" fill="#ef7f63"/><path d="M224 176h-12M306 176h12" stroke="#4a3423" stroke-width="8" stroke-linecap="round"/><rect x="218" y="150" width="94" height="11" rx="5" fill="#d9634a"/><circle cx="265" cy="146" r="6" fill="#4a3423"/><path d="M250 134q-7-9 0-18M280 134q-7-9 0-18" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>`, "kitchen-art");
+
+  const I = {
+    home: '<path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z"/>', plus: '<path d="M12 5v14M5 12h14"/>', tag: '<path d="M4 12l8-8h8v8l-8 8zM16 8h.01"/>', cart: '<path d="M3 5h3l2 10h10l2-7H7M10 20h.01M17 20h.01"/>',
+    chef: '<g fill="currentColor" stroke="none"><path d="M12 1.500a4.700 4.700 0 0 0-4.500 3.200 4 4 0 0 0-.7 7.700V15h10.400v-2.600a4 4 0 0 0-.7-7.700A4.700 4.700 0 0 0 12 1.500z"/></g><path d="M4.500 16.500l15 5.500M19.500 16.500l-15 5.500" stroke-width="2.600"/>',
+    calendar: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7 1.500a1.200 1.200 0 0 1 1.200 1.200V4h6.600V2.700a1.200 1.200 0 0 1 2.400 0V4A3.300 3.300 0 0 1 20.500 7.300V8h-18v-.7A3.300 3.300 0 0 1 5.800 4V2.700A1.200 1.200 0 0 1 7 1.500zM2.500 9.700h18v2.600a5.700 5.700 0 0 0-7.300 8.700H5.800a3.300 3.300 0 0 1-3.300-3.300zm3.300 2.500v1.900h1.900v-1.900zm3.800 0v1.900h1.900v-1.900zm-3.800 3.700v1.900h1.900v-1.900zm3.800 0v1.900h1.700v-1.900zM18 13.400a4.600 4.600 0 1 1 0 9.200 4.600 4.600 0 0 1 0-9.200zm2.200 2.900l-2.800 2.700-1.300-1.200-.9 1 2.200 2 3.700-3.500z"/>',
+    month: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M7.500 2a1.100 1.100 0 0 1 1.100 1.100V4.500h6.800V3.100a1.100 1.100 0 0 1 2.200 0v1.400A3.400 3.400 0 0 1 21 7.900V9H3V7.900a3.400 3.400 0 0 1 3.400-3.400V3.100A1.100 1.100 0 0 1 7.500 2zM3 10.500h18v7.600a3.400 3.400 0 0 1-3.400 3.400H6.400A3.400 3.400 0 0 1 3 18.100zm4 2.300v1.900h2v-1.900zm4 0v1.900h2v-1.900zm4 0v1.900h2v-1.900zm-8 3.900v1.900h2v-1.900zm4 0v1.900h2v-1.900zm4 0v1.900h2v-1.900z"/>',
+    clip: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M9 1.500h6A1.500 1.500 0 0 1 16.500 3v1A1.500 1.500 0 0 1 15 5.500H9A1.500 1.500 0 0 1 7.500 4V3A1.500 1.500 0 0 1 9 1.500zM6 3.300V4a3 3 0 0 0 3 3h6a3 3 0 0 0 3-3v-.7a3.500 3.500 0 0 1 3 3.500V19a3.500 3.500 0 0 1-3.500 3.500h-11A3.500 3.500 0 0 1 3 19V6.800a3.500 3.500 0 0 1 3-3.500zM8 11v2h8v-2zm0 4.500v2h5.500v-2z"/>',
+    book: '<path fill="currentColor" stroke="none" d="M7.500 1.500L13 5.200v16.300l-5.500-3.700zM1.500 6h4.700v12.500l4.700 3.200H3.500a2 2 0 0 1-2-2zM14.300 7.500h8.200v14h-8.200z"/>',
+    seal: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1.500l2.900 2.100 3.600-.1 1.100 3.400 2.900 2.100-1.200 3.400 1.200 3.400-2.900 2.100-1.100 3.400-3.600-.1L12 23.300l-2.900-2.100-3.600.1-1.100-3.400-2.900-2.100 1.200-3.400L1.500 9l2.900-2.100 1.100-3.400 3.600.1zm4.900 7.300l-6.200 6-3-2.800-1.600 1.700 4.600 4.300 7.800-7.500z"/>',
+    cutlery: '<g fill="currentColor" stroke="none"><ellipse cx="18" cy="5.500" rx="3.200" ry="4.200" transform="rotate(42 18 5.500)"/><path d="M3 2.500l1.200-1 3.300 3.600.9-.8-3-3.500 1-.8 3.900 4.400c1 1.300.8 2.700-.1 3.700l-1.600 1.300c-1.300.6-2.500.3-3.400-.8L1.300 4.300l1-.9 3 3.500.9-.8z"/></g><path d="M16 8L4 21.500M9 8.500l11 13" stroke-width="2.800"/>',
+    clock: '<path fill="currentColor" stroke="none" fill-rule="evenodd" d="M12 1.500a10.500 10.500 0 1 1 0 21 10.500 10.500 0 0 1 0-21zm-1.100 5v6.200l4.400 2.600 1.100-1.900-3.300-1.900v-5z"/>',
+    spark: '<path d="M12 3c1 6 3 8 9 9-6 1-8 3-9 9-1-6-3-8-9-9 6-1 8-3 9-9z" fill="currentColor"/>',
+    back: '<path d="M15 5l-7 7 7 7"/>', next: '<path d="M9 5l7 7-7 7"/>', check: '<path d="M5 12l5 5 9-10"/>', swap: '<path d="M7 8h12l-4-4M17 16H5l4 4"/>', heart: '<path d="M12 20C5 15 3 11 4 8c1-4 6-4 8 0 2-4 7-4 8 0 1 3-1 7-8 12z"/>', play: '<path d="M7 5l12 7-12 7z" fill="currentColor"/>', person: '<circle cx="12" cy="8" r="4" fill="currentColor"/><path d="M4 20c1-9 15-9 16 0z" fill="currentColor"/>', minus: '<path d="M6 12h12"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>', info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/>', chart: '<path d="M5 20v-6M12 20V9M19 20V4"/>',
+  };
+  const icon = (n) => { const s = svg("0 0 24 24", I[n], "icon"); return s; };
+  window.Art = { scrap, ing, plate, sticker, kitchen, icon };
+})();

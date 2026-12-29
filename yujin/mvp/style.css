@@ -39,6 +39,9 @@ details.more > div { padding-bottom:20px; }
 .meals, .items { list-style:none; margin:0; padding:0; }
 .meals > li { border-top:1px solid var(--line); padding:18px 0; }
 .when { color:var(--red); font-weight:700; font-size:14px; }
+.dish { display:flex; justify-content:space-between; align-items:baseline; gap:12px; }
+.cost { white-space:nowrap; font-variant-numeric:tabular-nums; }
+.low { color:var(--green); font-weight:700; font-size:14px; margin:4px 0; }
 .meals h2 { font-size:21px; letter-spacing:-.02em; margin:2px 0 4px; }
 .meals details ol { padding-left:20px; margin:0 0 8px; }
 .meals summary { font-weight:400; text-decoration:underline; text-underline-offset:3px; }

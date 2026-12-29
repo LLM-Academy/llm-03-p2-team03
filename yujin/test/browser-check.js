@@ -46,6 +46,10 @@ const server = http.createServer((q, s) => { const f = path.join(ROOT, q.url ===
     ok(w, "맨 위에 아낄 금액 = 배달 45,000원 − 총액", (await js(`document.querySelector("#app").firstElementChild.id`)) === "saved" && (await sv()) === 45000 - a && (await txt("#saved")).includes("아낄 수 있어요"), `${await sv()}원`);
     ok(w, "기준 금액과 빠진 재료값 표시", /15,000원 기준.*쌀과 양념값은 빠져/.test(await txt("#saved")));
     ok(w, "달걀 메뉴 없음", !m1.some((x) => ["R09", "R10"].includes(x)));
+    ok(w, "끼니 금액의 합 = 총액", (await js(`[...document.querySelectorAll("[data-cost]")].reduce((s,e)=>s+Number(e.dataset.cost),0)`)) === a);
+    ok(w, "내린 재료와 조사일 표시", /양파 840원.*부전시장 12월 17일/.test(await js(`document.querySelector("#drops").textContent`)));
+    ok(w, "마트 비교: 출처와 빠진 재료 표시", /부전시장과 부산 대형유통의 12월 24일 조사값.*뺐습니다/.test(await txt("#mart")));
+    ok(w, "재료별 출처: 부전시장 값과 아닌 값을 나눠 표시", /전국 상표 제품 12월 23일 \(두부\).*부전시장 12월 24일 \(양파.*부전시장 12월 23일 \(고등어\)/.test(await txt("#origins")));
     await js(`document.querySelectorAll("details").forEach(d=>d.open=true)`); await fits("레시피 펼친 화면"); await js(`document.querySelectorAll("details").forEach(d=>d.open=false)`); await shot("2-plan");
     await click(".swap"); const m2 = await js(`[...document.querySelectorAll("[data-recipe]")].map(e=>e.dataset.recipe)`);
     ok(w, "한 끼만 바뀜", m2[0] !== m1[0] && m2[1] === m1[1] && m2[2] === m1[2]);
@@ -65,6 +69,10 @@ const server = http.createServer((q, s) => { const f = path.join(ROOT, q.url ===
     await put("#base-new", 20000); ok(w, "기준 바꾸기 → 다시 계산", (await sv()) === 10000);
     await put("#base-new", 15000); await click("#report"); ok(w, "월 리포트: 예시 표시와 172,000원", (await txt("#example")).includes("예시 기록") && (await txt("#month")).includes("172,000원 아꼈어요")); await fits("월 리포트"); await shot("7-report"); await click("#back");
     await click("#menu"); ok(w, "막다른 화면 없음", await js(`!!document.querySelector("#saved-back")`));
+    await js(`[...document.querySelectorAll("button")].find(b=>b.textContent==="아낀 금액 보기").click()`); await js(`[...document.querySelectorAll("button")].find(b=>b.textContent==="새 식단 짜기").click()`);
+    await click("[data-fill='7']"); await js(`(()=>{const e=document.querySelector("#budget");e.value=40000;e.dispatchEvent(new Event("input"));[...document.querySelectorAll(".chip")].find(b=>b.textContent==="양파").click()})()`); await fits("7끼 조건 화면"); await click("#make");
+    ok(w, "매일 저녁 7끼, 집에 있는 양파는 안 삼", (await js(`document.querySelectorAll("[data-recipe]").length`)) === 7 && (await total()) <= 40000, `${await total()}원`); await fits("7끼 식단 화면"); await shot("8-week");
+    await click("#shop"); ok(w, "장보기 목록에 양파 없음", await js(`!document.querySelector('[data-item="onion"]')`));
     ok(w, "콘솔 오류·404 0건", !errors.length, errors.join(" / ")); ws.close();
   }
   try { await Promise.all([390, 375, 320].map((w) => session(w).catch((e) => ok(w, "시험 중단", false, e.message)))); }
