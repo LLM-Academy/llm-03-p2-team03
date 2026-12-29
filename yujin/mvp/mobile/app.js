@@ -370,6 +370,20 @@ function viewPlan() {
     h("p", { class: "card line tone sun" }, h("b", { class: "grow" }, `${planText()} 장보기`), h("b", {}, won(result.total))), about("끼니 금액은 장보기 총액을 쓰는 양대로 나눈 추정입니다.", basis())] };
 }
 // 시안의 Journal
+// 옆으로 넘기는 칸 아래의 가로 바. 바를 잡아 끌거나, 마우스로 칸을 직접 끌 수 있다. 손가락으로 미는 것은 브라우저가 맡는다.
+function slider(box) {
+  const knob = h("i", {}), rail = h("div", { class: "slide", "aria-hidden": "true" }, knob);
+  const draw = () => { rail.hidden = box.scrollWidth <= box.clientWidth + 1; knob.style.width = box.clientWidth / box.scrollWidth * 100 + "%"; knob.style.left = box.scrollLeft / box.scrollWidth * 100 + "%"; };
+  const drag = (el, speed, mouseOnly) => {
+    let from = null;
+    el.addEventListener("pointerdown", (e) => { if (mouseOnly && e.pointerType !== "mouse") return; from = { x: e.clientX, left: box.scrollLeft }; el.setPointerCapture(e.pointerId); });
+    el.addEventListener("pointermove", (e) => { if (from) box.scrollLeft = from.left + (e.clientX - from.x) * speed(); });
+    for (const n of ["pointerup", "pointercancel"]) el.addEventListener(n, () => { from = null; });
+  };
+  drag(rail, () => box.scrollWidth / rail.clientWidth); drag(box, () => -1, true);
+  box.addEventListener("scroll", draw); new ResizeObserver(draw).observe(box);
+  return [box, rail];
+}
 function viewJournal() {
   if (!result.menu.length) return { body: empty() };
   const all = result.menu.map(nutri), add = (l, k) => l.reduce((s, n) => s + n[k], 0), ate = all.filter((_, i) => S.cooked[i]), total = add(all, "kcal"), eaten = add(ate, "kcal"), sv = savings();
@@ -378,7 +392,7 @@ function viewJournal() {
   const from = Math.max(0, Math.min(nextMeal() < 0 ? 0 : nextMeal(), result.menu.length - 3)), short = (i) => `${S.slots[i].off ? DAYS[S.slots[i].d] : "오늘"} ${TIMES[S.slots[i].m]}`;
   return { body: [header("기록", scrap("pyogo-main")), h("section", { class: "panel journal", id: "kcal" }, h("div", { class: "line" }, sticker("tomato"), h("div", { class: "grow" }, h("h2", {}, "열량"), h("small", {}, `${planText()}, 1인분 추정`)), h("button", { type: "button", class: "round soft", "aria-label": "전체 식단 보기", onclick: () => go("plan") }, icon("month"))),
       bar("w1", "전체", total), bar("w2", "남은 열량", total - eaten), bar("w3 hatch", "먹은 열량", eaten),
-      h("div", { class: "gauges scroller", tabindex: 0, role: "group", "aria-label": "영양소" }, g("carbs", "탄수화물", 4, "#ffa912", "🍚"), g("protein", "단백질", 4, "#ff7a2a", "🍳"), g("fat", "지방", 9, "#a08bf0", "🥜"))),
+      slider(h("div", { class: "gauges scroller", tabindex: 0, role: "group", "aria-label": "영양소" }, g("carbs", "탄수화물", 4, "#ffa912", "🍚"), g("protein", "단백질", 4, "#ff7a2a", "🍳"), g("fat", "지방", 9, "#a08bf0", "🥜")))),
     h("div", { class: "grid2" }, result.menu.slice(from, from + 3).map((m, k) => h("article", { class: `tilecard ${["lav", "sun", "mint"][k]} tone` }, h("div", { class: "line" }, plate(m), h("span", {}, `${nutri(m).kcal} kcal`)), h("div", { class: "line" }, h("b", { class: "grow" }, short(from + k)), plus(`${slotName(from + k)} ${m.name} 더 보기`, () => mealSheet(from + k))))),
       h("article", { class: "tilecard tone peach", "data-saved": sv.saved }, h("div", { class: "line" }, h("span", { class: "plate emo", "aria-hidden": "true" }, "💰"), h("span", {}, won(Math.abs(sv.saved)))), h("div", { class: "line" }, h("b", { class: "grow" }, sv.saved < 0 ? "더 든 돈" : S.finished ? "아낀 돈" : "아낄 돈"), h("button", { type: "button", class: "round plus", id: "saved", "aria-label": "아낀 금액 보기", onclick: () => go("saved") }, icon("plus"))))),
     about(kcalNote(), basis())] };
