@@ -137,11 +137,13 @@ const themed = (t) => menus().filter((r) => r.themes.includes(t));
 
 // 집에 있는 것. 양념은 다 있다고 켜 두고 없는 것을 끄게 하고, 냉장고 재료는 있는 것만 켜게 한다.
 const SEASON = [["장류", ["soy", "doenjang", "gochujang"]], ["기본 양념", ["rice", "salt", "sugar", "chili", "pepper", "sesame_seed", "vinegar", "rice_wine", "syrup"]], ["기름", ["oil", "sesame", "perilla_oil", "olive_oil", "butter"]], ["소스", ["ketchup", "mayo", "fish_sauce", "oyster_sauce"]], ["가루", ["flour", "starch", "fry_mix"]]];
-const FRIDGE = [["자주 두는 재료", ["egg", "kimchi", "tofu", "onion", "leek", "garlic", "green_chili", "carrot", "potato", "milk", "tuna", "ham"]], ["채소·버섯", ["ginger", "red_chili", "scallion", "zucchini", "cucumber", "radish", "cabbage", "big_napa", "napa", "sprout", "spinach", "chives", "perilla", "lettuce", "eggplant", "paprika", "bell_pepper", "broccoli", "tomato", "cherry_tomato", "sweet_potato", "kabocha", "shiitake", "oyster_m", "enoki", "button_m", "king_oyster"]], ["고기·해산물", ["pork", "pork_rib", "beef", "chicken", "mackerel", "cutlass", "squid", "shrimp", "octopus", "clam", "mussel", "fishcake", "crabstick"]]];
+// 냉장고 질문에 바로 보이는 재료. 메뉴에 자주 쓰이거나 흔히 남는 것으로 팀이 고른 초안이다. 나머지는 이름으로 찾는다.
+const QUICK = ["egg", "tofu", "onion", "leek", "kimchi", "potato", "zucchini", "pork"];
+const findFood = (q) => { const w = q === "계란" ? "달걀" : q; return D.ingredients.filter((i) => i.name.includes(w) || i.kind === w).map((i) => i.ingredient_id); };
 // 목록에 적지 않은 재료도 마지막 칸에 모두 나오게 한다.
 const shelves = (list, all, last) => { const put = new Set(list.flatMap((x) => x[1])), rest = all.filter((id) => !put.has(id)); return [...list.map(([n, ids]) => [n, ids.filter((id) => all.includes(id))]), ...(rest.length ? [[last, rest]] : [])]; };
 // 누를 때 화면을 다시 그리지 않아, 펼친 칸과 보던 자리가 그대로 남는다.
-const stock = (key, ids, name, after = () => {}) => h("div", { class: "pills" }, ids.map((id) => { const b = btn("pill", () => { S[key] = toggle(S[key], id); b.setAttribute("aria-pressed", String(S[key].includes(id))); after(); }, name(id)); b.dataset[key] = id; b.setAttribute("aria-pressed", String(S[key].includes(id))); return b; }));
+const stock = (key, ids, name, after = () => {}) => h("div", { class: "pills" }, ids.map((id) => { const b = btn("pill", () => { S[key] = toggle(S[key], id); b.setAttribute("aria-pressed", String(S[key].includes(id))); after(id); }, name(id)); b.dataset[key] = id; b.setAttribute("aria-pressed", String(S[key].includes(id))); return b; }));
 
 const ASK = [
   { q: "누가 먹나요?", ok: () => true, body: () => [
@@ -182,11 +184,19 @@ const ASK = [
     h("div", { class: "pills" }, yes, no),
     shelves(SEASON, all, "그 밖에").map(([n, ids]) => [h("p", { class: "lbl" }, n), stock("pantry", ids, (id) => D.seasonings.find((s) => s.seasoning_id === id).name, light)]),
     about("끈 양념이 들어가는 메뉴는 빠집니다. 양념값은 장보기 금액에 들어 있지 않습니다.")]; } },
-  { q: "냉장고에 무엇이 있나요?", ok: () => true, body: () => { const [first, ...more] = shelves(FRIDGE, D.ingredients.map((i) => i.ingredient_id), "그 밖에"), name = (id) => food(id).name; return [
-    h("p", { class: "hint" }, "있는 것만 고르세요. 없으면 넘어가세요."),
-    h("p", { class: "lbl" }, first[0]), stock("have", first[1], name),
-    more.map(([n, ids]) => h("details", { open: ids.some((id) => S.have.includes(id)) }, h("summary", {}, n), stock("have", ids, name))),
-    about("고른 재료는 넉넉히 있다고 보고 장보기에서 뺍니다.")]; } },
+  { q: "빨리 써야 할 재료가 있나요?", ok: () => true, body: () => {
+    const name = (id) => food(id).name, quick = h("div", {}), found = h("div", { id: "found", "aria-live": "polite" });
+    const none = btn("pick row", () => { S.have = []; field.value = ""; draw(); }, h("b", { class: "grow" }, "없어요, 다 살게요"), mark()); none.id = "have-none";
+    const field = h("input", { id: "find", class: "field", type: "search", maxlength: 20, autocomplete: "off", placeholder: "예: 당근", oninput: () => draw() });
+    // 검색칸은 그대로 두고 단추만 다시 그린다. 찾아서 고른 것은 검색어를 지워도 남는다.
+    const draw = (id) => {
+      const q = field.value.trim(), hits = q ? findFood(q) : [], more = [...new Set([...S.have.filter((x) => !QUICK.includes(x)), ...hits])];
+      quick.replaceChildren(stock("have", QUICK, name, draw)); none.setAttribute("aria-pressed", String(!S.have.length));
+      found.replaceChildren(...[more.length > 0 && stock("have", more, name, draw), q && !hits.length && h("p", { class: "hint" }, `'${q}'${josa(q, "은", "는").slice(q.length)} 재료표에 없습니다. 넘어가도 됩니다.`)].filter(Boolean));
+      const same = id && app.querySelector(`[data-have="${id}"]`); if (same) same.focus({ preventScroll: true });
+    };
+    draw(); return [none, h("p", { class: "lbl" }, "냉장고에 있으면 고르세요"), quick, h("label", { for: "find", class: "lbl" }, "다른 재료 찾기"), field, found,
+      about("고른 재료를 쓰는 메뉴가 나오기 쉬워집니다. 넉넉히 있다고 보고 장보기에서 뺍니다.", "나머지는 식단을 짠 뒤 장보기 화면에서 뺄 수 있습니다.")]; } },
   { q: "가려 먹는 것이 있나요?", ok: () => S.diet !== null, no: "하나를 고르세요", body: () => [
     h("div", { class: "grid2" }, [["", "🍽️", "없어요"], ["채식", "🥕", "채식"], ["돼지고기 제외", "🐖", "돼지고기 제외"], ["해산물", "🐟", "해산물까지"]].map(([v, e, n]) => pick("tile", S.diet === v, () => { S.diet = v; }, h("span", { class: "emo", "aria-hidden": "true" }, e), mark(), h("b", {}, n)))),
     about("채식은 고기, 생선, 달걀을 뺍니다. 해산물까지는 고기만 뺍니다.")] },
@@ -457,6 +467,7 @@ function viewShop() {
   const used = S.have.filter((id) => result.menu.some((r) => r.ingredients.some((x) => x.ingredient_id === id)));
   return { body: [header("부전시장 장보기", scrap("jangjji-4"), act("tab-add", "round plus", addSheet, icon("plus"))), unknown(), h("div", { class: "promo" }, h("p", { class: "line" }, h("strong", { id: "total" }, won(result.total)), h("span", {}, `예산 ${won(result.budget)}`)), h("span", { class: "track" }, h("i", { style: `width:${Math.min(100, result.total / result.budget * 100)}%` })), h("small", {}, `${done}/${result.items.length}개 샀어요`)),
     (sv.saved > 0 || gap > 0) && h("div", { class: "wins", id: "wins" }, sv.saved > 0 && h("p", { class: "win" }, h("small", {}, "배달보다"), h("b", {}, won(sv.saved)), h("span", {}, "아껴요")), gap > 0 && h("p", { class: "win mint" }, h("small", {}, "대형마트보다"), h("b", {}, won(gap)), h("span", {}, "싸요"))),
+    !S.finished && act("home-pick", "ghost wide", homeSheet, "집에 있는 재료 빼기"),
     !S.finished && h("p", { class: "hint" }, "값이 다르면 재료 이름을 누르세요."),
     ["채소", "두부·콩나물", "달걀·정육", "수산", "과일·가공식품"].map((z) => { const l = result.items.filter((i) => i.zone === z); return l.length > 0 && [h("h2", {}, z), h("div", { class: "card list" }, l.map(row))]; }),
     used.length > 0 && [h("h2", {}, "집에 있어서 뺐어요"), h("div", { class: "chips" }, used.map((id) => btn("chipb", () => { atHome(id); again(); }, ing(id), food(id).name, icon("close"))))],
@@ -495,7 +506,7 @@ function addSheet() {
 }
 function homeSheet() {
   const ids = [...new Set(result.menu.flatMap((r) => r.ingredients.map((x) => x.ingredient_id)))].filter((id) => !S.bought[id]);
-  openSheet("집에 있는 재료", h("div", { class: "grid3" }, ids.map((id) => { const b = h("button", { type: "button", class: "pick small", "aria-pressed": String(S.have.includes(id)), onclick: () => { atHome(id); b.setAttribute("aria-pressed", String(S.have.includes(id))); again(); } }, ing(id), h("b", {}, food(id).name)); return b; })), btn("primary", closeSheet, "다 골랐어요"), about("고른 재료는 넉넉히 있다고 보고 뺍니다."));
+  openSheet("집에 있는 것을 고르세요", h("div", { class: "grid3" }, ids.map((id) => { const b = h("button", { type: "button", class: "pick small", "aria-pressed": String(S.have.includes(id)), onclick: () => { atHome(id); b.setAttribute("aria-pressed", String(S.have.includes(id))); again(); } }, ing(id), h("b", {}, food(id).name)); return b; })), btn("primary", closeSheet, "다 골랐어요"), about("고른 재료는 넉넉히 있다고 보고 뺍니다."));
 }
 
 // 컴퓨터에서 볼 때만 시안처럼 시계를 보인다. 휴대폰은 자기 시계가 있다.
