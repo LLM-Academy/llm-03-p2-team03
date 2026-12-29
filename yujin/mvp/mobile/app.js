@@ -491,7 +491,9 @@ const blockedWhy = (r) => { const w = Planner.blockReason(r, D, cond()); if (w) 
 // 화면에서 나누는 종류. 레시피의 style을 쓰되, 면과 빵, 밥은 이름으로 먼저 가른다. 앞에서부터 처음 맞는 종류에 넣는다.
 const CATS = [["면·빵", (r) => r.name !== "밥 샌드위치" && /라면|국수|파스타|스파게티|우동|떡볶이|라볶이|수제비|샌드위치|토스트|식빵/.test(r.name)], ["밥", (r) => r.style === "덮밥" || /볶음밥/.test(r.name)], ["국·찌개", (r) => r.style === "국물"], ["볶음", (r) => r.style === "볶음"], ["구이·전", (r) => r.style === "구이"], ["찜·조림", (r) => r.style === "찜" || r.style === "조림"], ["반찬", () => true]];
 const CAT_ORDER = ["밥", "면·빵", "국·찌개", "볶음", "구이·전", "찜·조림", "반찬"], catOf = (r) => CATS.find((c) => c[1](r))[0];
-let cat = "모두", query = "";
+const CAT_EMOJI = { "밥": "🍚", "면·빵": "🍜", "국·찌개": "🍲", "볶음": "🥘", "구이·전": "🍳", "찜·조림": "🥣", "반찬": "🥗" };
+// 펼쳐 둔 종류. 레시피를 보고 돌아와도 그대로다. 즐겨찾기는 몇 개 안 되어 처음부터 펼쳐 둔다.
+let opened = new Set(CAT_ORDER.map((c) => `즐겨찾기|${c}`)), query = "";
 // 재료표의 이름이 부위라서 '돼지고기'로 못 찾는 것을 보탠다.
 const PORK = ["pork", "pork_rib"];
 // 낱말을 모두 갖춘 메뉴를 찾는다. 이름이 맞는 것을 재료만 맞는 것보다 앞에 둔다.
@@ -503,19 +505,24 @@ function search(list, q) {
 function viewRecipes() {
   const every = filter === "전부", base = D.recipes.map((r) => ({ r, why: blockedWhy(r), c: catOf(r) })).filter(({ r, why }) => every || (filter === "즐겨찾기" ? favs.includes(r.recipe_id) : !why));
   const card = ({ r, why }, i) => h("button", { type: "button", class: `tilecard ${tone(i + 2)}${why ? " off" : ""}`, "data-card": r.recipe_id, onclick: () => go("recipe", { id: r.recipe_id }) }, h("span", { class: "line" }, plate(r), h("span", {}, `${nutri(r).kcal} kcal`)), h("span", { class: "line" }, h("span", { class: "grow" }, h("b", {}, r.name), why && h("small", {}, why)), h("i", { class: "round plus" }, icon("plus"))));
-  const grid = (l) => h("div", { class: "grid2" }, l.map(card)), cats = h("div", { class: "cats", role: "group", "aria-label": "종류" }), box = h("div", { id: "cards" }), count = h("p", { class: "hint", id: "found-count", role: "status" });
-  // 글자를 치는 동안 검색칸은 그대로 두고 종류와 목록만 다시 그린다.
-  const draw = () => {
-    const q = every ? query.trim() : "", list = search(base, q), some = cat === "모두" ? list : list.filter((x) => x.c === cat);
-    cats.replaceChildren(...["모두", ...CAT_ORDER].map((c) => { const n = c === "모두" ? list.length : list.filter((x) => x.c === c).length, b = btn("cat", () => { cat = c; draw(); cats.querySelector("[aria-pressed=true]").focus({ preventScroll: true }); }, h("b", {}, c), h("small", {}, n)); b.dataset.cat = c; b.setAttribute("aria-label", `${c} ${n}개`); b.setAttribute("aria-pressed", String(cat === c)); return b; }));
-    count.textContent = q && some.length ? `메뉴 ${some.length}개를 찾았습니다.` : "";
-    const none = q ? `'${q}'${josa(q, "으로", "로").slice(q.length)} 찾은 메뉴가 없습니다.` : filter === "즐겨찾기" && !list.length ? "하트를 누른 레시피가 여기에 모입니다." : "이 종류에는 메뉴가 없습니다.";
-    box.replaceChildren(...(!some.length ? [h("p", { class: "card" }, none)] : cat === "모두" && !q ? CAT_ORDER.map((c) => [c, some.filter((x) => x.c === c)]).filter(([, l]) => l.length).flatMap(([c, l]) => [h("h2", {}, c), grid(l)]) : [grid(some)]));
+  const grid = (l) => h("div", { class: "grid2" }, l.map(card)), box = h("div", { id: "cards" }), count = h("p", { class: "hint", id: "found-count", role: "status" });
+  // 종류 한 줄. 누르면 바로 아래에 메뉴가 펼쳐지고, 다시 누르면 접힌다.
+  const fold = ([c, l]) => {
+    const key = `${filter}|${c}`, b = btn("card fold", () => { opened = new Set(toggle([...opened], key)); show(); b.scrollIntoView({ block: "nearest" }); }, h("span", { class: "emo", "aria-hidden": "true" }, CAT_EMOJI[c]), h("b", { class: "grow" }, c), h("small", {}, `${l.length}개`), icon("next")), part = h("section", { "data-fold": c }, h("h2", {}, b));
+    const show = () => { const on = opened.has(key); b.setAttribute("aria-expanded", String(on)); part.querySelector(".grid2")?.remove(); if (on) part.append(grid(l)); };
+    b.dataset.cat = c; show(); return part;
   };
-  const field = every && h("input", { id: "search", class: "field", type: "search", maxlength: 20, autocomplete: "off", enterkeyhint: "search", "aria-label": "메뉴나 재료 찾기", placeholder: "메뉴나 재료 찾기 (예: 계란)", value: query, oninput: (e) => { query = e.target.value; cat = "모두"; draw(); } });
+  // 글자를 치는 동안 검색칸은 그대로 두고 목록만 다시 그린다. 찾은 메뉴는 접지 않고 바로 보인다.
+  const draw = () => {
+    const q = every ? query.trim() : "", list = search(base, q);
+    count.textContent = q && list.length ? `메뉴 ${list.length}개를 찾았습니다.` : "";
+    const none = q ? `'${q}'${josa(q, "으로", "로").slice(q.length)} 찾은 메뉴가 없습니다.` : filter === "즐겨찾기" ? "하트를 누른 레시피가 여기에 모입니다." : "맞는 메뉴가 없습니다.";
+    box.replaceChildren(...(!list.length ? [h("p", { class: "card" }, none)] : q ? [grid(list)] : CAT_ORDER.map((c) => [c, list.filter((x) => x.c === c)]).filter(([, l]) => l.length).map(fold)));
+  };
+  const field = every && h("input", { id: "search", class: "field", type: "search", maxlength: 20, autocomplete: "off", enterkeyhint: "search", "aria-label": "메뉴나 재료 찾기", placeholder: "메뉴나 재료 찾기 (예: 계란)", value: query, oninput: (e) => { query = e.target.value; draw(); } });
   draw();
   return { body: [header("레시피", scrap("ssalnyang-2"), (() => { const b = pick("all", every, () => { filter = "전부"; }, icon("search"), "전부"); b.id = "all"; return b; })()),
-    h("div", { class: "seg big" }, ["맞는 메뉴", "즐겨찾기"].map((f) => pick("", filter === f, () => { filter = f; }, f))), field, cats, count, box,
+    h("div", { class: "seg big" }, ["맞는 메뉴", "즐겨찾기"].map((f) => pick("", filter === f, () => { filter = f; }, f))), field, count, box,
     about("레시피는 팀이 만들어 보기 전 초안입니다.", kcalNote(), credits())] };
 }
 const credits = () => h("details", {}, h("summary", {}, "사진 출처"), h("p", { class: "hint" }, "비슷한 요리의 예시 사진입니다. 이 레시피로 만든 음식이 아니며, 둥글게 잘라 썼습니다."), Object.entries(window.PHOTOS).filter(([id]) => recipe(id)).map(([id, p]) => h("p", { class: "hint" }, `${recipe(id).name}: `, h("a", { href: p.page, target: "_blank", rel: "noopener" }, p.title), `, ${p.by}, ${p.license}`)));
