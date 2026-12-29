@@ -567,7 +567,24 @@ function marketMap() {
   if (!result.items.some((i) => i.id === mapPick && !i.had)) mapPick = null;
   const f = mapPick && food(mapPick), l = f ? Market.where(f) : [], name = f && f.name + (Market.guess(f) ? " [가설]" : "");
   const label = f ? `${name} 파는 골목: ${l.map((x) => x.name).join(", ")}` : `부전시장 지도: ${Market.groups.join(", ")} 파는 골목`;
-  return h("details", { class: "market", id: "market-map", open: mapOpen, ontoggle: (e) => { mapOpen = e.target.open; } }, h("summary", {}, "부전시장 지도"), h("div", { class: "map" }, Market.draw(f && l.map((x) => x.id), `${label}. 1호선 부전역 1번 출구가 가깝습니다.`)), f && h("button", { type: "button", class: "mapname", "aria-label": `${name}만 보는 중, 전체 보기`, onclick: () => pickMap(null) }, name, icon("close")));
+  return h("details", { class: "market", id: "market-map", open: mapOpen, ontoggle: (e) => { mapOpen = e.target.open; } }, h("summary", {}, "부전시장 지도"), h("button", { type: "button", class: "map", "aria-label": `${label}. 크게 보기`, onclick: () => bigMap(name || "부전시장 지도", Market.draw(f && l.map((x) => x.id), `${label}. 1호선 부전역 1번 출구가 가깝습니다.`)) }, Market.draw(f && l.map((x) => x.id), label), h("i", { class: "glass" }, icon("search"))), f && h("button", { type: "button", class: "mapname", "aria-label": `${name}만 보는 중, 전체 보기`, onclick: () => pickMap(null) }, name, icon("close")));
+}
+// 크게 보는 지도. 한 손가락이나 마우스로 밀고, 두 손가락이나 단추로 키우고 줄인다.
+function bigMap(title, map) {
+  const box = h("div", { class: "zoom", tabindex: 0, role: "group", "aria-label": "밀어서 볼 수 있는 큰 지도" }, map); let size = 2.2, pinch = null, from = null;
+  // 가리킨 자리(x, y)가 움직이지 않게 크기를 바꾼다.
+  const zoom = (to, x = box.clientWidth / 2, y = box.clientHeight / 2) => { const next = Math.max(1, Math.min(5, to)), k = next / size, left = (box.scrollLeft + x) * k - x, top = (box.scrollTop + y) * k - y; size = next; map.style.width = size * 100 + "%"; box.scrollLeft = left; box.scrollTop = top; less.disabled = size <= 1; more.disabled = size >= 5; };
+  const button = (i, label, k) => h("button", { type: "button", class: "round", "aria-label": label, onclick: () => zoom(size * k) }, icon(i)), less = button("minus", "지도 줄이기", 1 / 1.4), more = button("plus", "지도 키우기", 1.4);
+  const two = (e) => { const [a, b] = e.touches, r = box.getBoundingClientRect(); return { gap: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY), x: (a.clientX + b.clientX) / 2 - r.left, y: (a.clientY + b.clientY) / 2 - r.top }; };
+  box.addEventListener("touchstart", (e) => { if (e.touches.length === 2) { e.preventDefault(); pinch = { ...two(e), size }; } }, { passive: false });
+  box.addEventListener("touchmove", (e) => { if (pinch && e.touches.length === 2) { e.preventDefault(); const t = two(e); zoom(pinch.size * t.gap / pinch.gap, t.x, t.y); } }, { passive: false });
+  box.addEventListener("touchend", (e) => { if (e.touches.length < 2) pinch = null; });
+  box.addEventListener("pointerdown", (e) => { if (e.pointerType === "mouse" && !e.button) { from = { x: e.clientX + box.scrollLeft, y: e.clientY + box.scrollTop }; box.setPointerCapture(e.pointerId); } });
+  box.addEventListener("pointermove", (e) => { if (from) { box.scrollLeft = from.x - e.clientX; box.scrollTop = from.y - e.clientY; } });
+  for (const n of ["pointerup", "pointercancel"]) box.addEventListener(n, () => { from = null; });
+  openSheet(title, box, h("div", { class: "zoomers" }, less, more));
+  // 처음에는 시장 한가운데를 보인다.
+  zoom(size); box.scrollLeft = box.scrollWidth * .36 - box.clientWidth / 2; box.scrollTop = box.scrollHeight * .46 - box.clientHeight / 2;
 }
 function pickMap(id) {
   mapPick = id === mapPick ? null : id; if (mapPick) mapOpen = true;
