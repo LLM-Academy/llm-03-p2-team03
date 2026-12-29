@@ -581,7 +581,7 @@ function viewShop() {
 function whereSheet(id) {
   const f = food(id), l = Market.where(f);
   const nos = l.map((x) => x.no).join(", ");
-  openSheet(`${f.name} 사는 곳`, h("p", { class: "wherenos", id: "where-nos" }, h("b", {}, `${nos}번`), Market.guess(f) ? " 골목에 있을 것 같아요 [가설]" : " 골목에서 살 수 있어요"), h("p", { class: "hint" }, "지하철은 부전역 1번 출구가 가깝습니다."), h("div", { class: "map" }, Market.draw(l.map((x) => x.id), `${f.name} 파는 골목 약도: ${l.map((x) => `${x.no}번 ${x.name}`).join(", ")}. 1호선 부전역 1번 출구가 가깝습니다.`)),
+  openSheet(`${f.name} 사는 곳`, h("p", { class: "wherenos", id: "where-nos" }, h("b", {}, `${nos}번`), Market.guess(f) && " [가설]"), h("p", { class: "hint" }, "지하철은 부전역 1번 출구가 가깝습니다."), h("div", { class: "map" }, Market.draw(l.map((x) => x.id), `${f.name} 파는 골목 약도: ${l.map((x) => `${x.no}번 ${x.name}`).join(", ")}. 1호선 부전역 1번 출구가 가깝습니다.`)),
     h("details", { class: "about" }, h("summary", {}, "골목 이름과 참고"), h("ol", { class: "alleys" }, l.map((x) => h("li", {}, h("i", {}, x.no), x.name))), Market.guess(f) && h("p", { class: "hint", id: "where-guess" }, `[가설] 안내도에 ${josa(f.name, "이", "가")} 따로 없어 '부식' 골목으로 어림잡았습니다.`),
     h("p", { class: "hint" }, "골목까지만 알려 드립니다. 파는 점포는 현장에서 확인하기 전입니다."),
     h("p", { class: "hint" }, "부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그린 약도입니다. 거리와 방향은 어림입니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기"))));
