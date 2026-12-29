@@ -24,7 +24,7 @@
   // 품목과 상관없이 늘 보이는 큰길
   const ROAD = [[[690, 1512], [945, 1082], [1150, 735]], [[915, 1555], [1140, 1195], [1050, 940]], [[480, 935], [840, 735], [1060, 600]], [[945, 1082], [1140, 1195], [1250, 1290]]];
   // 통합 지도: 골목마다 대표 품목 하나로 색칠하고 이름표를 붙인다. [이름, 색, 골목, 이름표 자리]
-  const GROUP = [["🥬 채소", "#86bd3e", ["farm", "vegfruit", "side", "fruitveg", "dryside", "vegsalt"], [[70, 119], [54, 178]]], ["🍎 과일", "#ff86a3", ["fruit"], [[172, 71]]], ["🐟 생선", "#55a9de", ["seaveg", "fish", "live"], [[236, 159]]], ["🦑 건어물", "#c08a4a", ["dry", "dry2"], [[181, 109]]], ["🥩 고기", "#e5533b", ["meat", "nuts"], [[181, 205]]], ["🌾 곡물", "#f4bd22", ["grain"], [[238, 33]]]];
+  const GROUP = [["🥬 채소", "#9ad63f", ["farm", "vegfruit", "side", "fruitveg", "dryside", "vegsalt"], [[70, 119], [54, 178]]], ["🍎 과일", "#ff8fb0", ["fruit"], [[172, 71]]], ["🐟 생선", "#62bdf2", ["seaveg", "fish", "live"], [[236, 159]]], ["🦑 건어물", "#d39a52", ["dry", "dry2"], [[181, 109]]], ["🥩 고기", "#ff7a5c", ["meat", "nuts"], [[181, 205]]], ["🌾 곡물", "#ffd12e", ["grain"], [[238, 33]]]];
   const GREY = "#c3bbb0";
   // keep에 든 골목만 색을 남기고 나머지는 회색으로 그린다. 없으면 모두 색을 칠한다.
   function draw(keep, label) {
@@ -40,7 +40,12 @@
     // 1호선 부전역 출구. 자리는 안내도를 따르되 글자가 겹치지 않게 조금 벌렸다.
     for (const [t, x, y, w] of [["1번 출구", 226, 229, 50], ["3번", 268, 229, 28], ["2번", 237, 278, 28], ["4번", 268, 278, 28], ["5번", 335, 229, 28], ["7번", 366, 229, 28], ["6번", 335, 278, 28], ["8번", 366, 278, 28]]) pill(t, x, y, w, 18, "exit");
     const lines = GROUP.flatMap(([, color, list]) => list.map((id) => [id, color])).sort((a, b) => on(a[0]) - on(b[0]));
-    for (const [id, color] of lines) for (const l of ALLEY[id].slice(1)) { const p = on(id) ? [way(l, "#3d2b1f", 12), way(l, color, 9)] : [way(l, GREY, 9)]; p.at(-1).setAttribute("data-alley", id); if (on(id)) p.at(-1).setAttribute("data-on", ""); s.append(...p); }
+    // 아낀 금액의 형광펜처럼 테두리 없이, 양 끝을 비스듬히 잘라 칠한다.
+    const pen = (l, color) => {
+      const [a, b] = l.map(spot), d = Math.hypot(b[0] - a[0], b[1] - a[1]), u = [(b[0] - a[0]) / d, (b[1] - a[1]) / d], p = (o, along, side) => `${(o[0] + u[0] * along - u[1] * side).toFixed(1)} ${(o[1] + u[1] * along + u[0] * side).toFixed(1)}`;
+      return el("path", { d: `M${p(a, -1, -6)}L${p(b, 4, -5.5)}L${p(b, 0, 6)}L${p(a, -4, 5.5)}Z`, fill: color, "fill-opacity": .82, stroke: color, "stroke-opacity": .82, "stroke-width": .8, "stroke-linejoin": "round" });
+    };
+    for (const [id, color] of lines) for (const l of ALLEY[id].slice(1)) { const p = pen(l, on(id) ? color : GREY); p.setAttribute("data-alley", id); if (on(id)) p.setAttribute("data-on", ""); s.append(p); }
     for (const [t, , list, where] of GROUP) if (list.some(on)) for (const [x, y] of where) pill(t, x, y, t.split(" ")[1].length * 11 + 35, 21, "group");
     return s;
   }
