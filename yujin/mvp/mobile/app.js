@@ -560,6 +560,9 @@ function atHome(id) {
   S.have = toggle(S.have, id); recount();
   toast(S.have.includes(id) ? `집에 있는 ${josa(food(id).name, "을", "를")} 뺐습니다. 총액은 ${won(result.total)}입니다.` : result.total > result.budget ? `다시 넣으니 예산을 ${won(result.total - result.budget)} 넘습니다. 끼니를 바꿔 보세요.` : `${josa(food(id).name, "을", "를")} 다시 넣었습니다.`);
 }
+// 체크리스트 위에 늘 보이는 통합 지도. 접으면 다시 그려도 접힌 채로 둔다.
+let mapOpen = true;
+const marketMap = () => h("details", { class: "market", id: "market-map", open: mapOpen, ontoggle: (e) => { mapOpen = e.target.open; } }, h("summary", {}, "부전시장 지도"), h("div", { class: "map" }, Market.all()));
 function viewShop() {
   if (!result.menu.length) return { body: empty() };
   const got = (i) => i.had > 0 && i.packs === 0, done = result.items.filter(got).length, sv = savings(), mart = Planner.compareMart(result.items, D), gap = mart.mart - mart.market;
@@ -572,9 +575,10 @@ function viewShop() {
     (sv.saved > 0 || gap > 0) && h("div", { class: "wins", id: "wins" }, sv.saved > 0 && h("p", { class: "win" }, h("small", {}, "배달보다"), h("b", {}, won(sv.saved)), h("span", {}, "아껴요")), gap > 0 && h("p", { class: "win mint" }, h("small", {}, "대형마트보다"), h("b", {}, won(gap)), h("span", {}, "싸요"))),
     h("div", { class: "promo" }, h("p", { class: "line" }, h("strong", { id: "total" }, won(result.total)), h("span", {}, `예산 ${won(result.budget)}`)), h("span", { class: "track" }, h("i", { style: `width:${Math.min(100, result.total / result.budget * 100)}%` })), h("small", {}, `${done}/${result.items.length}개 샀어요`)),
     !S.finished && h("p", { class: "hint" }, "값이 다르면 재료 이름을, 집에 있으면 집 모양을 누르세요."),
+    !S.finished && marketMap(),
     ["채소", "두부·콩나물", "달걀·정육", "수산", "과일·가공식품"].map((z) => { const l = result.items.filter((i) => i.zone === z); return l.length > 0 && [h("h2", {}, z), h("div", { class: "card list" }, l.map(row))]; }),
     used.length > 0 && [h("h2", {}, "집에 있어서 뺐어요"), h("div", { class: "chips" }, used.map((id) => btn("chipb", () => { atHome(id); again(); }, ing(id), food(id).name, icon("close"))))],
-    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
+    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기")), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
     S.finished ? act("finish", "primary", () => go("saved"), "아낀 금액 보기") : act("finish", "primary", finish, done === result.items.length ? "장보기 완료" : "남은 것도 다 샀어요, 장보기 완료")] };
 }
 // 안내도에 품목이 적힌 골목을 약도로 보여 준다. 어느 점포에서 파는지는 아직 모른다고 함께 적는다.

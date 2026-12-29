@@ -26,6 +26,9 @@
   // 품목과 상관없이 늘 보이는 큰길
   const ROAD = [[[690, 1512], [945, 1082], [1150, 735]], [[915, 1555], [1140, 1195], [1050, 940]], [[480, 935], [840, 735], [1060, 600]], [[945, 1082], [1140, 1195], [1250, 1290]]];
   const NAME = [["새벽시장", [555, 1165]], ["서면종합시장", [700, 1080]], ["부전상가", [880, 1440]], ["부전시장", [1200, 805]]];
+  // 통합 지도: 골목마다 대표 품목 하나로 색칠하고 이름표를 붙인다. [이름, 색, 골목, 이름표 자리]
+  const GROUP = [["🥬 채소", "#a9cc6a", ["farm", "vegfruit", "side", "fruitveg", "dryside", "vegsalt"], [[70, 119], [54, 178]]], ["🍎 과일", "#ff9fae", ["fruit"], [[172, 71]]], ["🐟 생선", "#7dbbe0", ["seaveg", "fish", "live"], [[236, 159]]], ["🦑 건어물", "#cda775", ["dry", "dry2"], [[181, 109]]], ["🥩 고기", "#f2836b", ["meat", "nuts"], [[181, 212]]], ["🌾 곡물", "#ecca55", ["grain"], [[238, 33]]]];
+  // ids가 없으면 통합 지도를 그린다.
   function draw(ids, label) {
     const s = el("svg", { viewBox: "0 0 384 293", class: "mapart", role: "img", "aria-label": label });
     for (const [fill, l] of AREA) s.append(el("path", { d: line(l) + "Z", fill, stroke: fill, "stroke-width": 5, "stroke-linejoin": "round" }));
@@ -35,11 +38,16 @@
     // 기찻길과 지하철 길
     s.append(way([[560, 725], [1300, 290]], "#a68d78", 3), way([[880, 1935], [1760, 560]], "#3d2b1f", 9), way([[880, 1935], [1760, 560]], "#f0815f", 6));
     const word = (t, p, cls) => { const [x, y] = spot(p); s.append(el("text", { x: x.toFixed(1), y: y.toFixed(1), class: cls || "" }, t)); };
-    for (const [t, p] of NAME) word(t, p);
+    if (ids) for (const [t, p] of NAME) word(t, p);
     const stop = (t, p, w) => { const [x, y] = spot(p); s.append(el("rect", { x: x - w / 2, y: y - 10, width: w, height: 20, rx: 10, fill: "#fffaf0", stroke: "#3d2b1f", "stroke-width": 1.5 })); word(t, p, "stop"); };
     stop("← 서면역", [1078, 1625], 58); stop("부전역 동해선", [1055, 434], 84); stop("부전역 1호선", [1565, 866], 74);
     // 1호선 부전역 출구. 자리는 안내도를 따르되 글자가 겹치지 않게 조금 벌렸다.
     for (const [t, x, y, w] of [["1번 출구", 226, 229, 50], ["3번", 268, 229, 28], ["2번", 237, 278, 28], ["4번", 268, 278, 28], ["5번", 335, 229, 28], ["7번", 366, 229, 28], ["6번", 335, 278, 28], ["8번", 366, 278, 28]]) s.append(el("rect", { x: x - w / 2, y: y - 9, width: w, height: 18, rx: 5, fill: "#f0815f", stroke: "#3d2b1f", "stroke-width": 1.5 }), el("text", { x, y, class: "exit" }, t));
+    if (!ids) {
+      for (const [, color, list] of GROUP) for (const id of list) for (const l of ALLEY[id].slice(1)) s.append(way(l, "#3d2b1f", 12), way(l, color, 9));
+      for (const [t, color, , where] of GROUP) for (const [x, y] of where) { const w = t.split(" ")[1].length * 11 + 28; s.append(el("rect", { x: x - w / 2, y: y - 10.5, width: w, height: 21, rx: 10.5, fill: "#fffaf0", stroke: "#3d2b1f", "stroke-width": 1.6 }), el("text", { x, y: y + .5, class: "group" }, t)); }
+      return s;
+    }
     // 고른 재료를 파는 골목은 색을 칠하고 크게, 나머지는 번호만 흐리게 둔다.
     const dots = [], here = (id) => ids.includes(id);
     for (const id of Object.keys(ALLEY).sort((a, b) => here(a) - here(b))) for (const l of ALLEY[id].slice(1)) {
@@ -49,5 +57,5 @@
     for (const [x, y, id] of dots) s.append(el("circle", { cx: x, cy: y, r: here(id) ? 11 : 7.5, fill: here(id) ? "#f8cd62" : "#fffaf0", stroke: here(id) ? "#3d2b1f" : "#b9a48f", "stroke-width": here(id) ? 1.8 : 1 }), el("text", { x, y, class: here(id) ? "num" : "num far" }, NO[id]));
     return s;
   }
-  window.Market = { where, draw, guess: (f) => kindOf(f) === "side", url: "https://bjm1206.iwinv.net/?sec=pictureMap" };
+  window.Market = { where, draw, groups: GROUP.map((g) => g[0].split(" ")[1]), all: () => draw(null, `부전시장 지도: ${GROUP.map((g) => g[0].split(" ")[1]).join(", ")} 파는 골목. 1호선 부전역 1번 출구가 가깝습니다.`), guess: (f) => kindOf(f) === "side", url: "https://bjm1206.iwinv.net/?sec=pictureMap" };
 })();
