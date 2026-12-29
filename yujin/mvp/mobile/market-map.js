@@ -30,12 +30,12 @@
   const GREY = "#c3bbb0";
   // keep에 든 골목만 색을 남기고 나머지는 회색으로 그린다. 없으면 모두 색을 칠한다.
   function draw(keep, label) {
-    const s = el("svg", { viewBox: "0 0 384 293", class: "mapart", role: "img", "aria-label": label }), on = (id) => !keep || keep.includes(id);
+    const s = el("svg", { viewBox: "0 -34 384 327", class: "mapart", role: "img", "aria-label": label }), on = (id) => !keep || keep.includes(id);
     for (const l of AREA) s.append(el("path", { d: line(l) + "Z", fill: "#dcd6cd", stroke: "#dcd6cd", "stroke-width": 5, "stroke-linejoin": "round" }));
     const way = (l, color, w) => el("path", { d: line(l), fill: "none", stroke: color, "stroke-width": w, "stroke-linecap": "round", "stroke-linejoin": "round" });
     for (const l of [...ROAD, ...Object.values(ALLEY).flatMap((a) => a.slice(1))]) s.append(way(l, "#fffaf0", 14));
     // 기찻길과 지하철 길. 품목 색과 헷갈리지 않게 갈색으로만 그린다.
-    s.append(way([[560, 725], [1300, 290]], "#b9a48f", 3), way([[880, 1935], [1760, 560]], "#8a7362", 7));
+    s.append(way([[380, 831], [1300, 290]], "#b9a48f", 3), way([[880, 1935], [1760, 560]], "#8a7362", 7));
     const pill = (t, x, y, w, high, cls) => s.append(el("rect", { x: x - w / 2, y: y - high / 2, width: w, height: high, rx: cls === "exit" ? 5 : high / 2, fill: cls === "exit" ? "#fbe5a6" : "#fffaf0", stroke: "#3d2b1f", "stroke-width": 1.5 }), el("text", { x, y: y + .5, class: cls }, t));
     const stop = (t, p, w) => { const [x, y] = spot(p); pill(t, x, y, w, 20, "stop"); };
     stop("← 서면역", [1078, 1625], 58); stop("부전역 동해선", [1055, 434], 84); stop("부전역 1호선", [1565, 866], 74);

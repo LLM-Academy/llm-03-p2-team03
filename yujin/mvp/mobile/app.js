@@ -567,7 +567,7 @@ function marketMap() {
   if (!result.items.some((i) => i.id === mapPick && !i.had)) mapPick = null;
   const f = mapPick && food(mapPick), l = f ? Market.where(f) : [], name = f && f.name + (Market.guess(f) ? " [가설]" : "");
   const label = f ? `${name} 파는 골목: ${l.map((x) => x.name).join(", ")}` : `부전시장 지도: ${Market.groups.join(", ")} 파는 골목`;
-  return h("details", { class: "market", id: "market-map", open: mapOpen, ontoggle: (e) => { mapOpen = e.target.open; } }, h("summary", {}, "부전시장 지도"), h("button", { type: "button", class: "map", "aria-label": `${label}. 크게 보기`, onclick: () => bigMap(name || "부전시장 지도", Market.draw(f && l.map((x) => x.id), `${label}. 1호선 부전역 1번 출구가 가깝습니다.`)) }, Market.draw(f && l.map((x) => x.id), label), h("i", { class: "glass" }, icon("search"))), f && h("button", { type: "button", class: "mapname", "aria-label": `${name}만 보는 중, 전체 보기`, onclick: () => pickMap(null) }, name, icon("close")));
+  return h("details", { class: "market", id: "market-map", open: mapOpen, ontoggle: (e) => { mapOpen = e.target.open; } }, h("summary", {}, "부전시장 지도"), h("button", { type: "button", class: "map", "aria-label": `${label}. 크게 보기`, onclick: () => bigMap(name || "부전시장 지도", Market.draw(f && l.map((x) => x.id), `${label}. 1호선 부전역 1번 출구가 가깝습니다.`)) }, Market.draw(f && l.map((x) => x.id), label), h("i", { class: "glass" }, icon("search"))), h("a", { class: "mapsrc", href: Market.url, target: "_blank", rel: "noopener", "aria-label": "원본 안내도 열기 (새 창)" }, h("span", {}, "원본 안내도", icon("out"))), f && h("button", { type: "button", class: "mapname", "aria-label": `${name}만 보는 중, 전체 보기`, onclick: () => pickMap(null) }, name, icon("close")));
 }
 // 크게 보는 지도. 한 손가락이나 마우스로 밀고, 두 손가락이나 단추로 키우고 줄인다.
 function bigMap(title, map) {
@@ -584,7 +584,7 @@ function bigMap(title, map) {
   for (const n of ["pointerup", "pointercancel"]) box.addEventListener(n, () => { from = null; });
   openSheet(title, box, h("div", { class: "zoomers" }, less, more));
   // 처음에는 시장 한가운데를 보인다.
-  zoom(size); box.scrollLeft = box.scrollWidth * .36 - box.clientWidth / 2; box.scrollTop = box.scrollHeight * .46 - box.clientHeight / 2;
+  zoom(size); box.scrollLeft = box.scrollWidth * .36 - box.clientWidth / 2; box.scrollTop = box.scrollHeight * .52 - box.clientHeight / 2;
 }
 function pickMap(id) {
   mapPick = id === mapPick ? null : id; if (mapPick) mapOpen = true;
@@ -606,7 +606,7 @@ function viewShop() {
     !S.finished && marketMap(),
     ["채소", "두부·콩나물", "달걀·정육", "수산", "과일·가공식품"].map((z) => { const l = result.items.filter((i) => i.zone === z); return l.length > 0 && [h("h2", {}, z), h("div", { class: "card list" }, l.map(row))]; }),
     used.length > 0 && [h("h2", {}, "집에 있어서 뺐어요"), h("div", { class: "chips" }, used.map((id) => btn("chipb", () => { atHome(id); again(); }, ing(id), food(id).name, icon("close"))))],
-    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. 골목을 길 끝까지 이어 그려서 품목이 바뀌는 자리도 어림입니다. [가설] 두부, 콩나물, 김치는 안내도에 따로 없어 '부식' 골목으로 어림잡았습니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기")), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
+    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. 골목을 길 끝까지 이어 그려서 품목이 바뀌는 자리도 어림입니다. [가설] 두부, 콩나물, 김치는 안내도에 따로 없어 '부식' 골목으로 어림잡았습니다."), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
     S.finished ? act("finish", "primary", () => go("saved"), "아낀 금액 보기") : act("finish", "primary", finish, done === result.items.length ? "장보기 완료" : "남은 것도 다 샀어요, 장보기 완료")] };
 }
 function itemSheet(i) {
