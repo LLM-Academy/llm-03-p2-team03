@@ -140,7 +140,7 @@ const themed = (t) => menus().filter((r) => r.themes.includes(t));
 // 집에 있는 것. 양념은 다 있다고 켜 두고 없는 것을 끄게 하고, 냉장고 재료는 있는 것만 켜게 한다.
 const SEASON = [["장류", ["soy", "doenjang", "gochujang"]], ["기본 양념", ["rice", "salt", "sugar", "chili", "pepper", "sesame_seed", "vinegar", "rice_wine", "syrup"]], ["기름", ["oil", "sesame", "perilla_oil", "olive_oil", "butter"]], ["소스", ["ketchup", "mayo", "fish_sauce", "oyster_sauce"]], ["가루", ["flour", "starch", "fry_mix"]]];
 // 집에 있는 재료 질문에 바로 보이는 것. 자취생 집에 흔한 것으로 팀이 고른 초안이다. 나머지는 이름으로 찾는다.
-const HOME = [["냉장고", ["egg", "kimchi", "tofu", "onion", "leek", "potato"]], ["냉동·가공식품", ["mandu", "spam", "vienna", "tuna", "fishcake"]]], QUICK = HOME.flatMap((x) => x[1]);
+const HOME = [["냉장고", ["egg", "kimchi", "tofu", "onion", "leek", "potato"]], ["냉동·가공식품", ["ramen", "somen", "bread", "mandu", "nugget", "spam", "vienna", "tuna", "fishcake"]]], QUICK = HOME.flatMap((x) => x[1]);
 const findFood = (q) => { const w = q === "계란" ? "달걀" : q; return D.ingredients.filter((i) => i.name.includes(w) || i.kind === w).map((i) => i.ingredient_id); };
 // 목록에 적지 않은 재료도 마지막 칸에 모두 나오게 한다.
 const shelves = (list, all, last) => { const put = new Set(list.flatMap((x) => x[1])), rest = all.filter((id) => !put.has(id)); return [...list.map(([n, ids]) => [n, ids.filter((id) => all.includes(id))]), ...(rest.length ? [[last, rest]] : [])]; };
@@ -516,7 +516,7 @@ const clockTick = () => { const d = new Date(); $("#clock").textContent = `${d.g
 const VIEWS = { plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, report: viewReport, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
 const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
 Promise.all([load("../assets/sample.json"), load("./nutrition.json"), load("./extra.json")]).then(([d, n, x]) => {
-  N = { ...n, foods: { ...x.foods, ...n.foods } }; const own = new Set(d.ingredients.map((i) => i.ingredient_id)), night = x.nights.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: ["night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));
+  N = { ...n, foods: { ...x.foods, ...n.foods } }; const own = new Set(d.ingredients.map((i) => i.ingredient_id)), night = x.nights.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: r.fits || ["night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));
   const easy = x.easy.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: ["meal", "night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));
   D = { ...d, ingredients: [...d.ingredients, ...x.ingredients.filter((i) => !own.has(i.ingredient_id))], recipes: [...d.recipes.map((r) => ({ ...r, fits: r.fits || (x.night.includes(r.recipe_id) ? ["meal", "night"] : ["meal"]), themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) })), ...easy, ...night].filter((r) => Planner.fits(r, "meal")) };
   S = blank(); history.replaceState(now, ""); render(); })

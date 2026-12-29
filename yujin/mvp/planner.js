@@ -70,7 +70,7 @@
   }
 
   // 같은 메뉴가 겹치거나 단백질 재료가 없는 끼니에는 벌점을 준다. thrift는 예산이 빠듯할 때 쓰는 값싼 기준이다.
-  const PROTEIN = ["tofu", "egg", "pork", "chicken", "mackerel", "shrimp", "soybean", "beef", "ham", "tuna", "crabstick", "fishcake", "cutlass", "croaker", "squid", "octopus", "crab", "clam", "mussel", "mussel_shell", "abalone", "pork_rib", "pollack", "oyster", "cockle", "mandu", "spam", "vienna"];
+  const PROTEIN = ["tofu", "egg", "pork", "chicken", "mackerel", "shrimp", "soybean", "beef", "ham", "tuna", "crabstick", "fishcake", "cutlass", "croaker", "squid", "octopus", "crab", "clam", "mussel", "mussel_shell", "abalone", "pork_rib", "pollack", "oyster", "cockle", "mandu", "spam", "vienna", "bacon", "nugget"];
 
   // 자리마다 어울리는 메뉴만 놓는다. c.kinds가 없으면 모든 자리를 끼니로 본다.
   const fits = (r, kind) => !kind || (r.fits || ["meal"]).includes(kind);
