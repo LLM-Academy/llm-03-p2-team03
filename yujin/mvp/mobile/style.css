@@ -197,3 +197,11 @@ button.map { display:block; width:100%; padding:0; } .glass { position:absolute;
 .zoom { height:min(56dvh, 440px); margin-top:12px; overflow:auto; scrollbar-width:none; overscroll-behavior:contain; touch-action:pan-x pan-y; cursor:grab; border:var(--edge); border-radius:18px 22px 17px 24px / 22px 17px 24px 18px; background:#f5ecdf; user-select:none; -webkit-user-select:none; } .zoom:active { cursor:grabbing; } .zoom .mapart { max-width:none; } .zoomers { display:flex; justify-content:center; gap:14px; margin-top:12px; }
 .mapname { position:absolute; right:0; top:-3px; min-height:44px; display:flex; align-items:center; gap:6px; padding:0 12px 0 15px; border:var(--edge); border-radius:22px; background:var(--yellow); font-family:var(--hand); font-size:16px; font-weight:700; } .mapname .icon { width:15px; }
 .market { position:relative; margin:14px 0 0; scroll-margin-top:10px; } .market > summary { font-family:var(--hand); font-size:20px; min-height:44px; line-height:44px; } .market .map { margin:2px 0 0; box-shadow:var(--lift); } .mapart .group { font-size:13.5px; }
+
+/* 한 끼 추천 (2026-12-29) */
+.pick-card .plate { width:84px; height:84px; flex:none; } .pick-card .line { gap:14px; align-items:center; } .pick-card h1 { margin:0; font-size:26px; }
+.pick-total { margin:12px 0 0; display:flex; align-items:baseline; gap:4px; flex-wrap:wrap; } .pick-total strong { font-family:var(--hand); font-size:34px; } .pick-total .tag { min-height:30px; margin-left:auto; font-size:14px; }
+.scorebar + .scorebar { margin-top:14px; } .scorebar .line { align-items:baseline; } .scorebar .track { display:block; height:12px; border:var(--edge); border-radius:7px; overflow:hidden; background:#fffaf0; margin:6px 0 4px; }
+.pick-view .foot .two { margin-top:8px; align-items:center; } .pick-view .foot .ghost { width:100%; min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:6px; } .pick-view .foot .ghost .icon { width:18px; }
+/* AI 그림은 세로(3:4)라 둥글게 자를 때 음식이 가운데 오도록 조금 아래를 본다 */
+.plate.ai img { object-position:50% 58%; }

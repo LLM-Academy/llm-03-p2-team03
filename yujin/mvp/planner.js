@@ -235,6 +235,34 @@
     return { weeks: list, meals: sum("meals"), cost: sum("cost"), delivery: sum("delivery"), saved: sum("saved") };
   }
 
-  const api = { fits, savings, monthly, mealCosts, compareMart, drop, origins, plan, swap, basket, blockReason, unknownWords, ALLERGENS, DIET };
+  // 한 끼 추천에 드는 주방도구. 썰거나 다지는 단계가 있으면 도마를 더한다[가정: 조리 순서 글로 판단].
+  const CUT = /썰|썬다|썬 |다지|다져|자르|잘라|토막|저며|채 ?친/;
+  const toolsOf = (r) => [...(r.steps.some((s) => CUT.test(s)) ? ["도마"] : []), ...r.tool.split(", ")];
+
+  // 한 끼 추천 순위. 못 먹는 것·없는 도구·없는 양념이 든 메뉴는 먼저 빼고, 남은 메뉴에 100점 만점으로 점수를 매긴다.
+  //   가진 재료 50점 = 50 × (집에 있는 재료 수 ÷ 재료 수)
+  //   추가 구매 비용 30점 = 30 × (가장 비싼 메뉴 − 이 메뉴) ÷ (가장 비싼 메뉴 − 가장 싼 메뉴). 판매 단위로 사야 하는 값이다.
+  //   주방도구 20점 = 20 × (가장 많은 도구 수 − 이 메뉴) ÷ (가장 많은 도구 수 − 가장 적은 도구 수)
+  // 점수가 같으면 추가 비용이 적은 것, 그다음 자료 순서. 같은 조건이면 언제나 같은 순서가 나온다.
+  const WEIGHT = { have: 50, cost: 30, tools: 20 };
+  function rank(data, c, w) {
+    w = w || WEIGHT;
+    const ix = index(data), have = c.have || [];
+    const rows = data.recipes.filter((r) => !blockReason(r, data, c, ix)).map((r, order) => {
+      const b = basket([r], data, { people: c.people, have, prices: c.prices }, ix);
+      return { r, order, own: r.ingredients.filter((x) => have.includes(x.ingredient_id)).map((x) => x.ingredient_id), need: r.ingredients.length, extra: b.more, buy: b.items.filter((i) => i.packs > 0), tools: toolsOf(r) };
+    });
+    if (!rows.length) return [];
+    const lo = (f) => Math.min(...rows.map(f)), hi = (f) => Math.max(...rows.map(f));
+    const part = (v, a, z) => z === a ? 1 : (z - v) / (z - a);
+    const c0 = lo((x) => x.extra), c1 = hi((x) => x.extra), t0 = lo((x) => x.tools.length), t1 = hi((x) => x.tools.length);
+    for (const x of rows) {
+      x.score = { have: w.have * (x.need ? x.own.length / x.need : 1), cost: w.cost * part(x.extra, c0, c1), tools: w.tools * part(x.tools.length, t0, t1) };
+      x.total = Math.round((x.score.have + x.score.cost + x.score.tools) * 1000) / 1000;
+    }
+    return rows.sort((a, z) => z.total - a.total || a.extra - z.extra || a.order - z.order);
+  }
+
+  const api = { rank, toolsOf, WEIGHT, fits, savings, monthly, mealCosts, compareMart, drop, origins, plan, swap, basket, blockReason, unknownWords, ALLERGENS, DIET };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Planner = api;
 })(typeof window !== "undefined" ? window : globalThis);

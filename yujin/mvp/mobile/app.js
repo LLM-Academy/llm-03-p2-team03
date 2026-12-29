@@ -66,7 +66,7 @@ function go(n, a, replace) {
 window.addEventListener("popstate", (e) => {
   if (!sheet.hidden) { closeSheet(); history.pushState(now, ""); return; }
   now = e.state || { n: "welcome" }; way = "in-back";
-  if (!result && !["welcome", "ask", "usual"].includes(now.n)) { now = { n: "welcome" }; history.replaceState(now, ""); }
+  if (!result && !["welcome", "ask", "usual"].includes(now.n) && !(picks && ["pick", "recipe", "cook"].includes(now.n))) { now = { n: "welcome" }; history.replaceState(now, ""); }
   if (now.n === "building") { now = { n: "ask", a: asking().at(-1) }; history.replaceState(now, ""); }
   render();
 });
@@ -259,7 +259,7 @@ function viewAsk(i, one) {
   if (!one && i !== 1 && i !== 2) dropTaste();
   if (!one && !asking().includes(i)) S.short = false;
   const list = one ? [i] : asking(), at = list.indexOf(i), last = at === list.length - 1;
-  const a = ASK[i], next = act("next", "primary", () => { if (one) { const done = saveSetup(); history.back(); if (!done) setTimeout(() => toast(KEEP_FAIL), 100); } else if (last) build(); else go("ask", list[at + 1]); }, one ? "저장" : last ? "식단 짜기" : "계속"), why = h("p", { class: "center hint why" });
+  const a = ASK[i], next = act("next", "primary", () => { if (one) { const done = saveSetup(); history.back(); if (!done) setTimeout(() => toast(KEEP_FAIL), 100); } else if (last) suggest(); else go("ask", list[at + 1]); }, one ? "저장" : last ? "추천 받기" : "계속"), why = h("p", { class: "center hint why" });
   drawNext = () => { const ok = !!a.ok(); next.disabled = !ok; why.textContent = ok ? "" : typeof a.no === "function" ? a.no() : a.no; }; drawNext();
   return { cls: "ask", body: [
     h("header", { class: "bar" }, h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), h("b", {}, "뭐해먹장"), !one && h("small", {}, `${at + 1}/${list.length}`)),
@@ -344,6 +344,41 @@ function build() {
   Object.assign(S, RESET(), { cooked: {}, finished: false, paid: null }); makeSlots(); S.asked = S.slots.filter((s) => s.m !== SWEET).length;
   result = solve().result; result.menu = byKind(result.menu, spread); planned = S; go("building");
 }
+/* ---------- 2-1. 한 끼 추천: 점수가 높은 메뉴를 하나씩 보여 준다 ---------- */
+// 점수 계산은 Planner.rank. 끼니 메뉴만 보고(디저트 제외), 열량 한도를 넘는 메뉴는 뺀다.
+// 고른 맛에 맞는 메뉴를 먼저 점수순으로 보여 주고, 다 보면 나머지를 점수순으로 이어서 보여 준다.
+let picks = null, pickAt = 0;
+function suggest() {
+  if (S.keep) { S.keep = false; if (!saveSetup()) setTimeout(() => toast(KEEP_FAIL), 100); }
+  const pool = D.recipes.filter((r) => Planner.fits(r, "meal") && (!S.kcal || nutri(r).kcal <= S.kcal));
+  const all = Planner.rank({ ...D, recipes: pool }, { ...cond(), people: people() });
+  all.forEach((x) => { x.liked = x.r.themes.some((t) => S.themes.includes(t)); });
+  picks = [...all.filter((x) => x.liked), ...all.filter((x) => !x.liked)]; pickAt = 0;
+  go("pick");
+}
+const scoreBar = (label, got, max, note) => h("div", { class: "scorebar" }, h("div", { class: "line" }, h("b", { class: "grow" }, label), h("span", {}, `${Math.round(got)} / ${max}점`)), h("span", { class: "track" }, h("i", { style: `width:${got / max * 100}%` })), h("small", {}, note));
+function viewPick() {
+  const top = h("header", { class: "bar" }, h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), h("b", {}, "오늘 한 끼"), picks.length > 0 && h("small", { id: "pick-at" }, `${pickAt + 1}/${picks.length}`));
+  if (!picks.length) return { cls: "ask", body: [top, h("div", { class: "scroll" }, scrap("pyogo-3", "memo"), h("p", { class: "card", id: "pick-empty" }, "고른 조건에 맞는 메뉴가 없습니다. 알레르기, 부엌, 양념 답을 확인해 보세요.")), h("footer", { class: "foot" }, act("fix", "primary", editAll, "조건 고치기"))] };
+  const x = picks[pickAt], r = x.r, w = Planner.WEIGHT, liked = picks.filter((p) => p.liked).length;
+  const own = x.own.map((id) => food(id).name), buy = x.buy;
+  const nextPick = () => { if (pickAt + 1 >= picks.length) { pickAt = 0; toast("마지막 메뉴였습니다. 처음 메뉴로 돌아갑니다."); } else pickAt += 1; render(); };
+  return { cls: "ask pick-view", body: [top,
+    h("div", { class: "scroll" },
+      h("article", { class: "card tone sun pick-card", "data-pick": r.recipe_id }, h("div", { class: "line" }, plate(r), h("div", { class: "grow" }, h("h1", { id: "pick-name" }, r.name), h("small", {}, `${r.minutes}분 · ${x.tools.join(", ")}`))),
+        h("p", { class: "pick-total" }, h("strong", { id: "pick-score" }, `${Math.round(x.total)}점`), h("small", {}, " / 100점"), x.liked && h("span", { class: "chipb tag" }, "고른 맛"))),
+      h("section", { class: "panel", id: "pick-why" },
+        scoreBar("가진 재료", x.score.have, w.have, x.need ? `${x.need}개 중 ${x.own.length}개가 집에 있어요${own.length ? `: ${own.join(", ")}` : ""}` : "재료를 따로 살 필요가 없어요"),
+        scoreBar("추가 구매 비용", x.score.cost, w.cost, x.extra ? `${won(x.extra)} 더 사야 해요` : "더 살 것이 없어요"),
+        scoreBar("주방도구", x.score.tools, w.tools, `${x.tools.length}개: ${x.tools.join(", ")}`)),
+      buy.length > 0 && h("div", { class: "card list" }, h("p", { class: "lbl" }, "더 살 재료"), buy.map((i) => h("div", { class: "irow" }, ing(i.id), h("b", { class: "grow" }, i.name), h("span", {}, i.pack + (i.packs > 1 ? ` × ${i.packs}` : "")), h("span", { class: "won" }, won(i.cost))))),
+      unknownNote(), safety(),
+      about(`점수 = 가진 재료 ${w.have}점 + 추가 구매 비용 ${w.cost}점 + 주방도구 ${w.tools}점.`, "가진 재료는 '빨리 써야 할 재료가 있나요?'에서 고른 재료의 비율입니다. 양념은 '집에 있어요'로 고른 것만 쓰는 메뉴만 추천합니다.", "추가 구매 비용은 판매 단위로 사야 하는 값이며, 지금 맞는 메뉴 가운데 가장 싼 메뉴가 30점, 가장 비싼 메뉴가 0점입니다.", "주방도구도 같은 방식으로, 가장 적게 드는 메뉴가 20점입니다. 썰거나 다지는 단계가 있으면 도마를 하나 더 셉니다[가정].", liked ? `고른 맛(${S.themes.join(", ")})에 맞는 메뉴 ${liked}개를 먼저 보여 줍니다.` : S.themes.length ? "고른 맛에 맞는 메뉴가 없어 모든 메뉴를 점수순으로 보여 줍니다." : "", `${people() === 1 ? "1인분" : `${who()} 양`} 기준입니다.`, priceSrc(buy), "추천은 안전을 보증하지 않습니다.")),
+    h("footer", { class: "foot" }, act("pick-ok", "primary", () => go("recipe", { id: r.recipe_id }), "이 메뉴로 할게요"), h("div", { class: "two" }, act("pick-next", "ghost", nextPick, icon("swap"), "다른 메뉴"), act("pick-week", "text", build, "한 주 식단 짜기")))] };
+}
+const unknownNote = () => { const u = Planner.unknownWords(D, S.allergyText); return u.length > 0 && h("p", { class: "card alert", role: "alert" }, `"${u.join(", ")}" 항목은 재료표에 없는 말이라 걸러 내지 못했습니다. 재료를 직접 확인하세요.`); };
+const priceSrc = (items) => { const l = Planner.origins(items, D); return l.length ? `가격 출처: ${l.map((o) => `${o.origin} ${day(o.date)} (${o.names.join(", ")})`).join(", ")}. 오늘 가격과 다를 수 있습니다.` : ""; };
+
 const lows = () => result.items.filter((i) => !i.unused && !i.changed && Planner.drop(D, i.id) > 0);
 function viewBuilding() {
   const out = [...S.allergies, ...S.dislikes], low = lows();
@@ -525,7 +560,7 @@ function viewRecipes() {
     h("div", { class: "seg big" }, ["맞는 메뉴", "즐겨찾기"].map((f) => pick("", filter === f, () => { filter = f; }, f))), field, count, box,
     about("레시피는 팀이 만들어 보기 전 초안입니다.", kcalNote(), credits())] };
 }
-const credits = () => h("details", {}, h("summary", {}, "사진 출처"), h("p", { class: "hint" }, "비슷한 요리의 예시 사진입니다. 이 레시피로 만든 음식이 아니며, 둥글게 잘라 썼습니다."), Object.entries(window.PHOTOS).filter(([id]) => recipe(id)).map(([id, p]) => h("p", { class: "hint" }, `${recipe(id).name}: `, h("a", { href: p.page, target: "_blank", rel: "noopener" }, p.title), `, ${p.by}, ${p.license}`)));
+const credits = () => h("details", {}, h("summary", {}, "사진 출처"), h("p", { class: "hint" }, "비슷한 요리의 예시 사진입니다. 이 레시피로 만든 음식이 아니며, 둥글게 잘라 썼습니다."), Object.keys(window.AI_PHOTOS || {}).length > 0 && h("p", { class: "hint" }, "요리 그림 중 일부는 AI(Gemini)로 그렸습니다. 실제 음식 모습과 다를 수 있습니다."), Object.entries(window.PHOTOS).filter(([id]) => recipe(id) && !(window.AI_PHOTOS || {})[id]).map(([id, p]) => h("p", { class: "hint" }, `${recipe(id).name}: `, h("a", { href: p.page, target: "_blank", rel: "noopener" }, p.title), `, ${p.by}, ${p.license}`)));
 let part = "재료";
 function viewRecipe({ id, at }) {
   const r = recipe(id), n = nutri(r), inPlan = at != null && result.menu[at] === r, items = inPlan ? result.items : Planner.basket([r], D, { people: people() }).items, total = inPlan ? Planner.mealCosts(result.menu, result.items, people()).costs[at] : items.reduce((s, i) => s + i.cost, 0), why = blockedWhy(r);
@@ -533,13 +568,13 @@ function viewRecipe({ id, at }) {
   const rowCost = (x) => { const i = items.find((y) => y.id === x.ingredient_id); return i ? won((i.paid + i.cost) * x.grams * people() / i.needG) : "집에 있음"; };
   const seg = h("div", { class: "seg" }, [["재료", "재료"], ["만드는 법", `만드는 법 · ${r.steps.length}단계`]].map(([v, l]) => pick("", part === v, () => { part = v; }, l)));
   return { cls: "recipe", body: [h("div", { class: "cover " + tone(D.recipes.indexOf(r)) }, plate(r), h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), heart(r)),
-    h("div", { class: "scroll page" }, h("h1", {}, r.name), h("p", { class: "hint" }, [`${r.minutes}분`, r.tool, ...r.review.split(", ").filter((t) => /따로|바꿈/.test(t)), window.PHOTOS[id] && "예시 사진"].filter(Boolean).join(" · ")), why && h("p", { class: "card alert", role: "alert" }, `내 조건에 맞지 않습니다: ${why}`),
+    h("div", { class: "scroll page" }, h("h1", {}, r.name), h("p", { class: "hint" }, [`${r.minutes}분`, r.tool, ...r.review.split(", ").filter((t) => /따로|바꿈/.test(t)), (window.AI_PHOTOS || {})[id] ? "AI 그림" : window.PHOTOS[id] && "예시 사진"].filter(Boolean).join(" · ")), why && h("p", { class: "card alert", role: "alert" }, `내 조건에 맞지 않습니다: ${why}`),
       h("div", { class: "panel", id: "nutri" }, h("div", { class: "line" }, sticker("tomato"), h("div", { class: "grow" }, h("strong", {}, `약 ${n.kcal} kcal`), h("small", {}, "1인분, 추정"))),
         h("div", { class: "gauges" }, kcal.map(([k, l, f]) => gauge(n[k] * f / sum, `${n[k]}g`, `${l} ${Math.round(n[k] * f / sum * 100)}%`, { protein: "#ff7a2f", carbs: "#ffb300", fat: "#8f7bf2" }[k]))),
         h("details", {}, h("summary", {}, "어떻게 계산했나요?"), h("p", { class: "hint" }, `${[kcalNote(), ...r.ingredients.map((x) => N.foods[x.ingredient_id].note).filter(Boolean)].join(" ")} 재료 값의 출처: `, h("a", { href: N.source_url, target: "_blank", rel: "noopener" }, N.source), ` (${N.checked} 확인)`))),
       h("div", { class: "card line tone sun" }, h("div", { class: "grow" }, h("b", {}, won(total)), h("small", {}, inPlan ? " 이번 식단에서 이 끼니 몫" : " 이 메뉴만 장볼 때")), h("span", {}, who())), seg,
       part === "재료" ? h("div", { class: "card list" }, r.ingredients.map((x) => h("div", { class: "irow" }, ing(x.ingredient_id), h("b", { class: "grow" }, food(x.ingredient_id).name), h("span", {}, `${Math.round(x.grams * people())}g`), h("span", { class: "won" }, rowCost(x)))), h("p", { class: "hint" }, !r.seasonings.length ? "양념은 따로 필요 없습니다." : `집에 있어야 할 것: ${r.seasonings.map((s) => D.seasonings.find((y) => y.seasoning_id === s).name).join(", ")}`))
-        : h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s), times(s).length > 0 && h("small", { class: "time" }, icon("clock"), times(s).map((t) => t.label).join(", ")))))), part !== "재료" && people() !== 1 && h("p", { class: "hint" }, "만드는 법의 양은 1인분입니다."), safety(), about(`${r.review}.`, r.source && `레시피 출처: ${r.source}`, window.PHOTOS[id] && "사진은 비슷한 요리의 예시입니다. 이 레시피로 만든 음식이 아닙니다.")),
+        : h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s), times(s).length > 0 && h("small", { class: "time" }, icon("clock"), times(s).map((t) => t.label).join(", ")))))), part !== "재료" && people() !== 1 && h("p", { class: "hint" }, "만드는 법의 양은 1인분입니다."), safety(), about(`${r.review}.`, r.source && `레시피 출처: ${r.source}`, (window.AI_PHOTOS || {})[id] ? "그림은 AI(Gemini)로 그린 것입니다. 실제로 만든 음식과 다를 수 있습니다." : window.PHOTOS[id] && "사진은 비슷한 요리의 예시입니다. 이 레시피로 만든 음식이 아닙니다.")),
     h("footer", { class: "foot" }, act("cook", "primary", () => go("cook", { id, at }), icon("play"), "요리 시작"))] };
 }
 const WORD = { cheese: ["치즈"], ramen: ["라면", "면을", "면과"], somen: ["소면"], walnut: ["호두", "견과"], almond: ["아몬드", "견과"], bread: ["식빵", "빵"], pork: ["돼지고기", "고기", "등심"], chicken: ["닭"], oyster_m: ["버섯"], enoki: ["팽이버섯", "버섯"], button_m: ["양송이"], egg: ["달걀", "계란"], beef: ["소고기", "쇠고기"], zucchini: ["애호박", "호박"], green_chili: ["풋고추", "청고추", "청홍고추"], red_chili: ["홍고추", "붉은 고추"], scallion: ["쪽파", "실파"], radish: ["무를", "무는", "무가", "무와", "무 위", "나박썬 무", "썬 무"], pear: ["배즙", "배는", "배를"], big_napa: ["배추", "배춧잎"], seaweed: ["미역"], mussel: ["홍합"], mussel_shell: ["홍합"], tuna: ["참치"], soybean: ["콩을", "콩은"], broccoli: ["브로콜리", "브로컬리"] };
@@ -642,7 +677,7 @@ function addSheet() {
 
 // 컴퓨터에서 볼 때만 시안처럼 시계를 보인다. 휴대폰은 자기 시계가 있다.
 const clockTick = () => { const d = new Date(); $("#clock").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }; clockTick(); setInterval(clockTick, 10000);
-const VIEWS = { plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
+const VIEWS = { pick: viewPick, plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
 const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
 Promise.all([load("../assets/sample.json"), load("./nutrition.json"), load("./extra.json")]).then(([d, n, x]) => {
   N = { ...n, foods: { ...x.foods, ...n.foods } }; const own = new Set(d.ingredients.map((i) => i.ingredient_id)), night = x.nights.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: r.fits || ["night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));
