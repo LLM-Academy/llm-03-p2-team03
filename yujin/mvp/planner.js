@@ -177,6 +177,40 @@
     return { ...plan(data, { ...c, meals: 0 }), menu: o.menu, meals: o.menu.length, asked: c.meals, short: o.menu.length < c.meals, remain: c.budget - o.b.total, ...basket(o.menu, data, c, ix) };
   }
 
+  // 두 장보기 목록의 차이. 집에 있는 재료는 목록에 없으므로 세지 않고, 이미 샀지만 안 쓰게 된 재료는 빠진 것으로 센다.
+  function listDiff(before, after) {
+    const packs = (l) => new Map(l.filter((i) => !i.unused).map((i) => [i.id, i.packs + i.had])), a = packs(before), b = packs(after);
+    return { added: [...b.keys()].filter((id) => !a.has(id)), removed: [...a.keys()].filter((id) => !b.has(id)), packs: [...b].reduce((s, [id, n]) => s + (a.has(id) ? Math.abs(n - a.get(id)) : 0), 0) };
+  }
+
+  // 시장에 없는 재료(gone)가 든 끼니만 바꾼다. 나머지 끼니는 그대로 두고, 지금 장보기 목록이 가장 덜 바뀌는 메뉴를 고른다.
+  // 견주는 순서: 같은 메뉴가 덜 겹침 → 더해지고 빠지는 품목 수 → 새로 살 품목 수 → 봉지 수 → 평소 점수. 예산 안에 없으면 null.
+  function replace(data, c, menuIds, gone) {
+    const ix = index(data), all = { ...c, soldOut: [...(c.soldOut || []), gone] }, old = menuIds.map((id) => data.recipes.find((r) => r.recipe_id === id));
+    if (old.some((r) => !r)) return null;
+    const has = (r) => r.ingredients.some((x) => x.ingredient_id === gone), at = old.map((r, i) => has(r) ? i : -1).filter((i) => i >= 0);
+    // 없는 재료가 목록에서 빠지는 것은 어느 메뉴를 골라도 같으므로 세지 않는다.
+    const before = basket(old, data, c, ix).items.filter((i) => i.id !== gone), pool = data.recipes.filter((r) => !(c.avoid || []).includes(r.recipe_id) && !blockReason(r, data, all, ix));
+    const rate = (menu) => {
+      const now = menu.filter(Boolean), s = score(now, data, all, ix); if (s.b.total > c.budget) return null;
+      const d = listDiff(before, basket(now, data, all, ix).items.filter((i) => i.id !== gone));
+      return { menu, key: [now.length - new Set(now).size, d.added.length + d.removed.length, d.added.length, d.packs, s.value] };
+    };
+    const order = (a, z) => { for (let i = 0; i < a.key.length; i++) if (a.key[i] !== z.key[i]) return a.key[i] - z.key[i]; return 0; };
+    const put = (menu, i, r) => { const m = menu.slice(); m[i] = r; return rate(m); };
+    let beam = [rate(old.map((r) => has(r) ? null : r))].filter(Boolean);
+    for (const i of at) beam = beam.flatMap((b) => pool.filter((r) => fits(r, kindAt(c, i))).map((r) => put(b.menu, i, r)).filter(Boolean)).sort(order).slice(0, 30);
+    if (!beam.length) return null;
+    // 바꾼 끼니를 하나씩 다시 견줘, 목록이 덜 바뀌는 쪽이 있으면 옮긴다.
+    let best = beam[0];
+    for (let pass = 0, moved = at.length > 1; moved && pass < 4; pass++) {
+      moved = false;
+      for (const i of at) for (const r of pool) if (fits(r, kindAt(c, i))) { const t = put(best.menu, i, r); if (t && order(t, best) < 0) { best = t; moved = true; } }
+    }
+    const b = basket(best.menu, data, all, ix);
+    return { ...plan(data, { ...all, meals: 0 }), menu: best.menu, meals: best.menu.length, asked: c.meals, short: best.menu.length < c.meals, remain: c.budget - b.total, ...b };
+  }
+
   // 배달보다 아낀 금액. 배달 한 끼 금액 × 끼니 수 × 인원 − 장보기 금액. 더 썼으면 음수 그대로 돌려준다.
   function savings(base, meals, people, cost) {
     const delivery = base * meals * people;
@@ -263,6 +297,6 @@
     return rows.sort((a, z) => z.total - a.total || a.extra - z.extra || a.order - z.order);
   }
 
-  const api = { rank, toolsOf, WEIGHT, fits, savings, monthly, mealCosts, compareMart, drop, origins, plan, swap, basket, blockReason, unknownWords, ALLERGENS, DIET };
+  const api = { rank, toolsOf, WEIGHT, fits, savings, monthly, mealCosts, compareMart, drop, origins, plan, swap, replace, listDiff, basket, blockReason, unknownWords, ALLERGENS, DIET };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Planner = api;
 })(typeof window !== "undefined" ? window : globalThis);

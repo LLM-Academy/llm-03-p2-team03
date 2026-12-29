@@ -645,10 +645,20 @@ function viewShop() {
     S.finished ? act("finish", "primary", () => go("saved"), "아낀 금액 보기") : act("finish", "primary", finish, done === result.items.length ? "장보기 완료" : "남은 것도 다 샀어요, 장보기 완료")] };
 }
 function itemSheet(i) {
-  const src = food(i.id), gone = (lead) => { S.soldOut = [...S.soldOut, i.id]; replan(i.id, lead); };
+  const src = food(i.id);
   openSheet(`${i.name} ${i.pack}`,
     h("form", { onsubmit: (e) => { e.preventDefault(); const v = +$("#real").value; if (!(v > 0)) return; S.prices[i.id] = v; replan(i.id, `${i.name} 값이 ${won(v)}이라서`); } }, h("label", { for: "real", class: "lbl" }, "비싸요. 실제 가격은"), h("div", { class: "line" }, h("input", { id: "real", class: "field", type: "number", inputmode: "numeric", min: 1, required: true, placeholder: String(i.price) }), h("button", { type: "submit", class: "primary" }, "다시 짜기"))),
-    act("gone", "ghost wide", () => gone(`${josa(i.name, "이", "가")} 없어서`), "없어요"), act("big", "ghost wide", () => gone(`${josa(i.name, "은", "는")} 파는 양이 많아서`), "양이 많아요"), about(i.changed ? "현장에서 직접 입력한 가격입니다." : src.source, `[가정] ${src.assumption}`));
+    act("gone", "ghost wide", () => soldOut(i), "없어요"), about(i.changed ? "현장에서 직접 입력한 가격입니다." : src.source, `[가정] ${src.assumption}`));
+}
+// 시장에 없는 재료: 그 재료를 쓰는 끼니만, 지금 장보기 목록과 집에 있는 재료가 가장 덜 바뀌는 메뉴로 바꾼다. 예산 안에 없으면 전처럼 다시 짠다.
+function soldOut(i) {
+  const old = result, lead = `${josa(i.name, "이", "가")} 없어서`, r = Planner.replace(book(), cond(), old.menu.map((m) => m.recipe_id), i.id);
+  S.soldOut = [...S.soldOut, i.id];
+  if (!r) return replan(i.id, lead);
+  result = { ...r, unknown: old.unknown };
+  const changed = old.menu.map((m, k) => { if (m === r.menu[k]) return null; delete S.cooked[k]; return `${m.name} → ${r.menu[k].name}`; }).filter(Boolean);
+  const d = Planner.listDiff(old.items, r.items), names = (l) => l.map((id) => food(id).name).join(", "), off = d.removed.filter((id) => id !== i.id);
+  closeSheet(); again(); toast(`${lead} ${changed.length ? `바꿨습니다: ${changed.join(", ")}.` : "목록에서 뺐습니다."} ${d.added.length ? `새로 살 것: ${names(d.added)}.` : "새로 살 것은 없습니다."}${off.length ? ` 안 사도 되는 것: ${names(off)}.` : ""} 총액 ${won(old.total)} → ${won(r.total)}`);
 }
 // 바뀐 재료를 쓰는 끼니만 다시 고르고, 나머지는 자리를 지킨다.
 function replan(id, lead) {

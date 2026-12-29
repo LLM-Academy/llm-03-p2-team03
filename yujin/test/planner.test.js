@@ -96,6 +96,26 @@ for (const r of D.recipes) assert.strictEqual(P.blockReason(r, D, any), null, r.
 for (const r of D.recipes.filter((r) => has(r, "beef"))) for (const x of [{ diets: ["채식"] }, { diets: ["소고기 제외"] }, { allergies: ["소고기"] }]) assert(P.blockReason(r, D, { ...any, ...x }), r.name);
 run("21 찜기와 믹서까지", { tools: TOOLS, maxMinutes: 999, allergies: [] });
 
+// "없어요": 그 재료를 쓴 끼니만 바꾸고, 장보기 목록이 가장 덜 바뀌는지 모든 메뉴를 넣어 보며 따로 센다.
+{
+  const buys = (menu, c, out) => new Set(menu.flatMap((r) => r.ingredients.map((x) => x.ingredient_id)).filter((id) => id !== out && !(c.have || []).includes(id)));
+  const moved = (a, b) => [...b].filter((id) => !a.has(id)).length + [...a].filter((id) => !b.has(id)).length;
+  const lines = rows.length; let one = 0, two = 0, less = 0;
+  for (const c of [base, { ...base, allergies: [] }, { ...base, have: ["onion", "cabbage"] }, { ...base, meals: 5, budget: 35000 }, { ...base, meals: 4, budget: 30000, allergies: [], tools: TOOLS, maxMinutes: 30, have: ["egg", "leek"] }]) {
+    const p = P.plan(D, c), ids = p.menu.map((m) => m.recipe_id);
+    for (const it of p.items) {
+      const r = P.replace(D, c, ids, it.id), at = p.menu.map((m, i) => has(m, it.id) ? i : -1).filter((i) => i >= 0), after = { ...c, soldOut: [it.id] }, a = buys(p.menu, c, it.id);
+      const pool = D.recipes.filter((x) => !P.blockReason(x, D, after)); let best = Infinity;
+      const go = (menu, k) => { if (k === at.length) { if (new Set(menu).size === menu.length && P.basket(menu, D, after).total <= c.budget) best = Math.min(best, moved(a, buys(menu, c, it.id))); return; } for (const x of pool) { const m = menu.slice(); m[at[k]] = x; go(m, k + 1); } };
+      if (at.length > 2) continue; go(p.menu, 0); if (best === Infinity) continue;
+      check(`없어요 ${it.name}`, after, r); p.menu.forEach((m, i) => { if (!at.includes(i)) assert.strictEqual(r.menu[i], m, "다른 끼니가 바뀜"); });
+      assert(!r.menu.some((m) => has(m, it.id))); assert.strictEqual(moved(a, buys(r.menu, c, it.id)), best, `${it.name}: 목록이 더 바뀜`);
+      const was = P.plan(D, after, ids.filter((_, i) => !at.includes(i))); if (moved(a, buys(was.menu, c, it.id)) > best) less++; at.length > 1 ? two++ : one++;
+    }
+  }
+  assert(one > 5 && two > 0 && less > 0, `없어요 시험 수 ${one}, ${two}, ${less}`); rows.length = lines; rows.push(["22 없어요: 장보기 목록이 가장 덜 바뀜", `한 끼 ${one}번, 두 끼 ${two}번`, `전보다 덜 바뀐 경우 ${less}번`, "모든 메뉴와 대조"]);
+}
+
 // 조건을 섞은 3,000가지로 안전 규칙을 다시 확인한다.
 let seed = 7; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, pick = (a, p) => a.filter(() => rnd() < p);
 const keep = rows.length, t0 = Date.now();
