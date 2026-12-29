@@ -13,7 +13,7 @@ const josa = (w, a, b) => w + (batchim(w) ? a : b), ro = (w) => w + (batchim(w) 
 let D = null, N = null, S = null, result = null, now = { n: "welcome" }, leaveView = null, toastTimer = 0;
 let favs = []; try { favs = JSON.parse(localStorage.getItem("mwohae-favs")) || []; } catch { favs = []; }
 
-const blank = () => ({ adults: 1, kids: 0, days: [], meals: [], themes: [], noTheme: false, dropped: [], asked: 0, budget: 30000, tools: [], maxMinutes: 30, diet: null, allergies: [], noAllergy: false, allergyText: "", dislikes: [], noDislike: false, kcal: null, base: D.delivery_base.price, slots: [], prices: {}, soldOut: [], bought: {}, have: [], pantry: D.seasonings.map((s) => s.seasoning_id), cooked: {}, finished: false, paid: null });
+const blank = () => ({ adults: 1, kids: 0, days: [], meals: [], themes: [], noTheme: false, dropped: [], asked: 0, budget: 30000, tools: [], maxMinutes: 30, diet: null, allergies: [], noAllergy: false, allergyText: "", dislikes: [], kcal: null, base: D.delivery_base.price, slots: [], prices: {}, soldOut: [], bought: {}, have: [], pantry: D.seasonings.map((s) => s.seasoning_id), cooked: {}, finished: false, paid: null });
 
 // 글자는 모두 textContent로 넣어, 입력한 말이 화면 코드로 실행되지 않게 한다.
 function h(tag, attrs, ...kids) {
@@ -42,7 +42,7 @@ const about = (...lines) => h("details", { class: "about" }, h("summary", {}, "�
 function toast(t) { toastBox.textContent = t; toastBox.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastBox.hidden = true; }, 4200); }
 
 /* ---------- 화면 옮기기: 휴대폰의 뒤로 가기 단추도 앱 안에서 움직인다 ---------- */
-const TABS = ["recipes", "home", "shop", "journal", "deals"];
+const TABS = ["recipes", "home", "shop", "journal"];
 function go(n, a, replace) {
   now = { n, a }; closeSheet(); toastBox.hidden = true;
   history[replace || (TABS.includes(n) && TABS.includes(history.state && history.state.n)) ? "replaceState" : "pushState"](now, "");
@@ -56,7 +56,7 @@ window.addEventListener("popstate", (e) => {
   render();
 });
 function render(keep) {
-  const y = app.scrollTop;
+  const y = app.scrollTop; $("#cheer")?.remove();
   if (leaveView) { leaveView(); leaveView = null; }
   const v = VIEWS[now.n](now.a);
   app.className = v.cls || ""; $("#phone").classList.toggle("hello", now.n === "welcome"); app.replaceChildren(...[v.body].flat(9).filter(Boolean));
@@ -66,7 +66,7 @@ function render(keep) {
 const again = () => render(true);
 function drawTabs() {
   const t = (n, i, label) => { const b = btn("tab", () => go(n), icon(i)); b.id = "tab-" + n; b.setAttribute("aria-label", label); b.title = label; if (now.n === n) b.setAttribute("aria-current", "page"); return b; };
-  tabs.replaceChildren(t("recipes", "chef", "레시피"), t("home", "calendar", "식단"), t("shop", "spark", "장보기"), t("journal", "clip", "기록"), t("deals", "book", "내린 값"));
+  tabs.replaceChildren(t("recipes", "chef", "레시피"), t("home", "calendar", "식단"), t("shop", "spark", "장보기"), t("journal", "clip", "기록"));
 }
 let sheetFrom = null;
 function openSheet(title, ...kids) {
@@ -78,18 +78,24 @@ function closeSheet() { if (sheet.hidden) return; sheet.hidden = true; sheet.rep
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
 /* ---------- 저장한 설정: 거의 안 바뀌는 답만 이 기기에 둔다. 사용자가 고를 때만 저장한다 ---------- */
-const KEEP = "mwohae-setup", USUAL = [9, 8, 10, 0, 5, 6, 11], WEEK = [1, 2, 3, 7, 4];
-const KEPT = ["adults", "kids", "tools", "maxMinutes", "diet", "allergies", "noAllergy", "allergyText", "dislikes", "noDislike", "kcal", "base", "days", "meals", "budget"];
+const KEEP = "mwohae-setup", USUAL = [9, 8, 0, 5, 6, 10], WEEK = [1, 2, 3, 7, 4];
+const KEPT = ["adults", "kids", "tools", "maxMinutes", "diet", "allergies", "noAllergy", "allergyText", "dislikes", "kcal", "base", "days", "meals", "budget"];
 // 양념은 없는 것을 적어 둔다. 나중에 양념 목록이 늘어도 새 양념은 처음처럼 켜져 있다.
 function saveSetup() {
   const o = { v: 1, noPantry: D.seasonings.map((s) => s.seasoning_id).filter((id) => !S.pantry.includes(id)) }; KEPT.forEach((k) => { o[k] = S[k]; });
   try { localStorage.setItem(KEEP, JSON.stringify(o)); return true; } catch { return false; }
 }
+// 전에 '싫어하는 재료'로 저장한 것 가운데 알레르기 목록과 겹치는 것은 양념까지 거르는 알레르기 쪽으로 옮긴다.
+const MOVED = { "달걀": "달걀", "돼지고기": "돼지고기", "닭고기": "닭고기", "소고기": "소고기", "새우": "갑각류", "오징어·낙지": "오징어", "조개·홍합": "조개류" };
+function moveOld(o) {
+  const old = o.dislikes.filter((n) => MOVED[n]); o.allergies = [...new Set([...o.allergies, ...old.map((n) => MOVED[n])])]; o.dislikes = o.dislikes.filter((n) => !MOVED[n]);
+  if (o.allergies.length || o.dislikes.length) o.noAllergy = false;
+}
 // 하나라도 지금 앱과 맞지 않으면 통째로 쓰지 않는다. 알레르기가 조용히 빠지는 일을 막는다.
 function savedSetup() {
   const was = S;
   try {
-    const o = JSON.parse(localStorage.getItem(KEEP)); if (!o || o.v !== 1) return null;
+    const o = JSON.parse(localStorage.getItem(KEEP)); if (!o || o.v !== 1) return null; moveOld(o);
     const s = blank(), int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, some = (l, all) => Array.isArray(l) && l.every((v) => all.includes(v));
     const good = int(o.adults, 1, 4) && int(o.kids, 0, 4) && int(o.budget, 5000, 150000) && o.base > 0 && [20, 30, 999].includes(o.maxMinutes) && [0, 450, 500, 600, 700].includes(o.kcal) && ["", "채식", "돼지고기 제외", "해산물"].includes(o.diet) && typeof o.allergyText === "string"
       && some(o.allergies, Planner.ALLERGENS) && some(o.dislikes, DISLIKE.map((d) => d.name)) && some(o.tools, TOOL.map((t) => t[0])) && some(o.days, [0, 1, 2, 3, 4, 5, 6]) && some(o.meals, [0, 1, 2, 3, 4]) && Array.isArray(o.noPantry);
@@ -102,16 +108,16 @@ const KEEP_FAIL = "이 기기에 저장하지 못했습니다. 브라우저 설�
 function viewUsual() {
   const s = savedSetup(); if (!s) return viewWelcome();
   const off = D.seasonings.filter((x) => !s.pantry.includes(x.seasoning_id)).map((x) => x.name), few = (l) => l.length > 4 ? `${l.slice(0, 4).join(", ")} 외 ${l.length - 4}개` : l.join(", ");
-  const text = { 9: ["못 먹는 것", [...s.allergies, s.allergyText.trim()].filter(Boolean).join(", ") || "알레르기 없음"], 8: ["식단", { "": "가리는 것 없음", "해산물": "해산물까지" }[s.diet] || s.diet], 10: ["싫어하는 재료", s.dislikes.join(", ") || "다 잘 먹어요"], 0: ["먹는 사람", `어른 ${s.adults}명${s.kids ? `, 아이 ${s.kids}명` : ""}`], 5: ["부엌", `${s.tools.join(", ")} · ${s.maxMinutes === 999 ? "시간 상관없음" : `${s.maxMinutes}분 이내`}`], 6: ["양념", off.length === D.seasonings.length ? "하나도 없어요" : off.length ? `없는 것: ${few(off)}` : "다 있어요"], 11: ["열량", s.kcal ? `한 끼 ${s.kcal}kcal까지` : "맞추지 않음"] };
-  const wipe = () => openSheet("저장한 설정을 지울까요?", h("p", {}, "다음에는 질문 열두 개를 처음부터 고릅니다."), act("wipe-ok", "primary", () => { try { localStorage.removeItem(KEEP); } catch {} go("welcome", null, true); toast("저장한 설정을 지웠습니다."); }, "지우기"));
+  const text = { 9: ["못 먹는 것", [...s.allergies, ...s.dislikes, s.allergyText.trim()].filter(Boolean).join(", ") || "없음"], 8: ["식단", { "": "가리는 것 없음", "해산물": "해산물까지" }[s.diet] || s.diet], 0: ["먹는 사람", `어른 ${s.adults}명${s.kids ? `, 아이 ${s.kids}명` : ""}`], 5: ["부엌", `${s.tools.join(", ")} · ${s.maxMinutes === 999 ? "시간 상관없음" : `${s.maxMinutes}분 이내`}`], 6: ["양념", off.length === D.seasonings.length ? "하나도 없어요" : off.length ? `없는 것: ${few(off)}` : "다 있어요"], 10: ["열량", s.kcal ? `한 끼 ${s.kcal}kcal까지` : "맞추지 않음"] };
+  const wipe = () => openSheet("저장한 설정을 지울까요?", h("p", {}, "다음에는 질문을 처음부터 고릅니다."), act("wipe-ok", "primary", () => { try { localStorage.removeItem(KEEP); } catch {} go("welcome", null, true); toast("저장한 설정을 지웠습니다."); }, "지우기"));
   return { cls: "ask", body: [
     h("header", { class: "bar" }, h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), h("b", {}, "저장한 설정")),
     h("div", { class: "scroll", id: "usual" }, h("div", { class: "qhead" }, h("h1", {}, "그대로 쓸까요?"), scrap("ssalnyang-3")), h("p", { class: "hint" }, "바뀐 것이 있으면 눌러서 고치세요."),
       USUAL.map((i) => { const b = act("usual-" + i, "menu", () => { S = savedSetup(); go("fix", i); }, h("span", { class: "grow" }, h("small", {}, text[i][0]), h("b", {}, text[i][1])), icon("next")); b.setAttribute("aria-label", `${text[i][0]}: ${text[i][1]}. 고치기`); return b; }), safety(), act("wipe", "text", wipe, "저장한 설정 지우기")),
-    h("footer", { class: "foot" }, act("use", "primary", () => { S = savedSetup(); go("ask", WEEK[0]); }, "이대로 식단 짜기"), h("p", { class: "center hint why" }, `질문 ${WEEK.length}개만 더 고르면 됩니다`))] };
+    h("footer", { class: "foot" }, act("use", "primary", () => { S = savedSetup(); go("ask", WEEK[0]); }, "이대로 식단 짜기"), h("p", { class: "center hint why" }, `질문 ${weekly(s).length}개만 더 고르면 됩니다`))] };
 }
 
-/* ---------- 1. 질문 열두 개 ---------- */
+/* ---------- 1. 질문 ---------- */
 const mark = () => h("span", { class: "check" }, icon("check"));
 // 여럿 가운데 고르는 칸. on이면 진한 초록으로 바뀐다.
 const pick = (cls, on, fn, ...kids) => { const b = btn("pick " + cls, () => { fn(); again(); }, ...kids); b.setAttribute("aria-pressed", String(!!on)); return b; };
@@ -120,7 +126,9 @@ function stepper(label, note, key, min, max, big) {
   return h("div", { class: "stepper" + (big ? " big" : "") }, h("div", { class: "grow" }, h("b", {}, label), note && h("small", {}, note)), b(-1, "minus", "줄이기"), h("output", { "aria-label": `${label} 수` }, v), b(1, "plus", "늘리기"));
 }
 const EMO = { "달걀": "🥚", "우유": "🥛", "밀": "🌾", "대두": "🫘", "땅콩": "🥜", "견과류": "🌰", "갑각류": "🦐", "생선": "🐟", "조개류": "🦪", "참깨": "🥯", "소고기": "🐄", "돼지고기": "🐖", "닭고기": "🐔", "오징어": "🦑", "토마토": "🍅", "메밀": "🍜", "복숭아": "🍑", "아황산류": "🍷" };
-const DISLIKE = [["oyster_m", "enoki", "button_m"], ["onion"], ["leek", "scallion"], ["zucchini"], ["cabbage", "napa", "big_napa"], ["potato"], ["sprout"], ["tofu"], ["egg"], ["mackerel"], ["shrimp", "salted_shrimp"], ["pork", "ham"], ["chicken"], ["beef"], ["eggplant"], ["squid", "octopus"], ["clam", "mussel", "mussel_shell", "abalone"], ["kimchi"]].map((ids, i) => ({ ids, name: ["버섯", "양파", "대파", "애호박", "배추·양배추", "감자", "콩나물", "두부", "달걀", "고등어", "새우", "돼지고기", "닭고기", "소고기", "가지", "오징어·낙지", "조개·홍합", "김치"][i] }));
+// 알레르기 목록에 없는 못 먹는 재료. 겹치는 것(달걀, 고기, 새우, 오징어, 조개)은 알레르기 쪽에서만 고른다.
+const DISLIKE = [["oyster_m", "enoki", "button_m", "king_oyster", "shiitake"], ["onion"], ["leek", "scallion"], ["zucchini"], ["cabbage", "napa", "big_napa", "eolgari"], ["potato"], ["sprout"], ["tofu"], ["mackerel"], ["eggplant"], ["kimchi"]].map((ids, i) => ({ ids, name: ["버섯", "양파", "대파", "애호박", "배추·양배추", "감자", "콩나물", "두부", "고등어", "가지", "김치"][i] }));
+const ALSO = { "갑각류": "새우, 게", "조개류": "홍합, 굴", "오징어": "낙지도" };
 const TOOL = [["전자레인지", 7, 10, 38, 26], ["프라이팬", 12, 50, 34, 19], ["냄비", 56, 41, 34, 28], ["찜기", 54, 11, 23, 23], ["믹서", 79, 7, 17, 27], ["에어프라이어", 37, 73, 26, 23], ["오븐", 69, 73, 26, 23]];
 
 // 고른 맛. 앞의 셋은 레시피 값으로 나누고, 특별한 날은 팀이 고른 목록(extra.json)을 쓴다.
@@ -182,28 +190,32 @@ const ASK = [
   { q: "가려 먹는 것이 있나요?", ok: () => S.diet !== null, no: "하나를 고르세요", body: () => [
     h("div", { class: "grid2" }, [["", "🍽️", "없어요"], ["채식", "🥕", "채식"], ["돼지고기 제외", "🐖", "돼지고기 제외"], ["해산물", "🐟", "해산물까지"]].map(([v, e, n]) => pick("tile", S.diet === v, () => { S.diet = v; }, h("span", { class: "emo", "aria-hidden": "true" }, e), mark(), h("b", {}, n)))),
     about("채식은 고기, 생선, 달걀을 뺍니다. 해산물까지는 고기만 뺍니다.")] },
-  { q: "못 먹는 것이 있나요?", ok: () => S.noAllergy || S.allergies.length || S.allergyText.trim(), no: "하나 이상 고르세요. 없으면 '알레르기 없음'을 누르세요", body: () => [
-    pick("row", S.noAllergy, () => { S.noAllergy = !S.noAllergy; if (S.noAllergy) { S.allergies = []; S.allergyText = ""; } }, h("b", { class: "grow" }, "알레르기 없음"), mark()), h("p", { class: "or" }, "있으면 고르세요"),
-    h("div", { class: "grid3" }, Planner.ALLERGENS.map((a) => pick("small", S.allergies.includes(a), () => { S.allergies = toggle(S.allergies, a); S.noAllergy = false; }, h("span", { "aria-hidden": "true" }, EMO[a]), h("b", {}, a)))),
+  { q: "못 먹는 것이 있나요?", ok: () => S.noAllergy || S.allergies.length || S.dislikes.length || S.allergyText.trim(), no: "하나 이상 고르세요. 없으면 '다 잘 먹어요'를 누르세요", body: () => [
+    pick("row", S.noAllergy, () => { S.noAllergy = !S.noAllergy; if (S.noAllergy) { S.allergies = []; S.dislikes = []; S.allergyText = ""; } }, h("b", { class: "grow" }, "다 잘 먹어요"), mark()), h("p", { class: "or" }, "알레르기가 있거나 싫어하면 고르세요"),
+    h("div", { class: "grid3" }, Planner.ALLERGENS.map((a) => pick("small", S.allergies.includes(a), () => { S.allergies = toggle(S.allergies, a); S.noAllergy = false; }, h("span", { "aria-hidden": "true" }, EMO[a]), h("b", {}, a), ALSO[a] && h("small", {}, ALSO[a])))),
+    h("p", { class: "lbl" }, "이런 재료도 뺄 수 있어요"), h("div", { class: "grid3" }, DISLIKE.map((d) => pick("small", S.dislikes.includes(d.name), () => { S.dislikes = toggle(S.dislikes, d.name); S.noAllergy = false; }, ing(d.ids[0]), h("b", {}, d.name)))),
     h("label", { for: "allergyText", class: "lbl" }, "목록에 없으면 직접 쓰세요"), h("input", { id: "allergyText", class: "field", maxlength: 60, value: S.allergyText, placeholder: "예: 키위", oninput: (e) => { S.allergyText = e.target.value; if (S.allergyText.trim() && S.noAllergy) { S.noAllergy = false; app.querySelector(".pick.row").setAttribute("aria-pressed", "false"); } drawNext(); } }),
-    S.allergies.includes("아황산류") && h("p", { class: "card alert", role: "alert" }, "아황산류는 재료 이름만으로 걸러 내지 못합니다. 포장 표시를 확인하세요."), safety(), about("고른 것은 양념까지 살펴 뺍니다. 추천은 안전을 보증하지 않습니다.", "알레르기는 설정 저장을 고를 때만 이 기기에 저장합니다. 밖으로 보내지 않습니다.")] },
-  { q: "싫어하는 재료가 있나요?", ok: () => S.noDislike || S.dislikes.length, no: "하나 이상 고르세요. 없으면 '다 잘 먹어요'를 누르세요", body: () => [
-    pick("row", S.noDislike, () => { S.noDislike = !S.noDislike; if (S.noDislike) S.dislikes = []; }, h("b", { class: "grow" }, "다 잘 먹어요"), mark()), h("p", { class: "or" }, "있으면 고르세요"),
-    h("div", { class: "grid3" }, DISLIKE.map((d) => pick("small", S.dislikes.includes(d.name), () => { S.dislikes = toggle(S.dislikes, d.name); S.noDislike = false; }, ing(d.ids[0]), h("b", {}, d.name))))] },
+    S.allergies.includes("아황산류") && h("p", { class: "card alert", role: "alert" }, "아황산류는 재료 이름만으로 걸러 내지 못합니다. 포장 표시를 확인하세요."), safety(), about("위 칸의 재료는 양념까지 살펴 뺍니다. '이런 재료도'에서 고른 것은 장 볼 재료만 빼고, 양념 속에 든 것은 거르지 못합니다.", "추천은 안전을 보증하지 않습니다.", "못 먹는 것은 설정 저장을 고를 때만 이 기기에 저장합니다. 밖으로 보내지 않습니다.")] },
   { q: "칼로리를 맞추고 싶나요?", ok: () => S.kcal !== null, no: "하나를 고르세요", body: () => [
     pick("row", S.kcal === 0, () => { S.kcal = 0; }, h("span", { class: "emo" }, "🍚"), h("b", { class: "grow" }, "아니요, 맛있으면 됩니다"), mark()),
     pick("row", S.kcal > 0, () => { S.kcal = S.kcal || 600; }, h("span", { class: "emo" }, "⏱️"), h("b", { class: "grow" }, "네, 한 끼 열량을 정할게요"), mark()),
     S.kcal > 0 && h("div", { class: "card" }, h("p", { class: "hint" }, "한 끼에 최대"), h("div", { class: "pills" }, [450, 500, 600, 700].map((k) => pick("pill", S.kcal === k, () => { S.kcal = k; }, `${k}kcal`))), about(`메뉴 ${menus().length}개 중 ${menus().filter((r) => nutri(r).kcal <= S.kcal).length}개가 맞습니다.`, kcalNote()))] },
 ];
+// 당기는 맛(3)은 끼니가 딱 하나일 때만 묻는다. 디저트는 끼니로 세지 않는다.
+const oneMeal = (s = S) => s.days.length * s.meals.filter((m) => m !== SWEET).length === 1, tasteOk = (s) => (i) => i !== 3 || oneMeal(s), weekly = (s = S) => WEEK.filter(tasteOk(s));
+const dropTaste = () => { if (!oneMeal()) { S.themes = []; S.noTheme = false; } };
 // 묻는 순서. 예산(4)은 다른 답을 모두 알아야 충분한지 말할 수 있어 맨 끝에 묻는다.
 const ORDER = [...ASK.keys()].filter((i) => i !== 4).concat(4);
 // 질문마다 옆에 붙는 마스코트. ASK와 순서가 같다.
-const BUDDY = ["ssalnyang-1", "pyogo-2", "ssalnyang-6", "ssalnyang-5", "jangjji-2", "ssalnyang-4", "ssalnyang-3", "pyogo-1", "jangjji-3", "pyogo-3", "ssalnyang-2", "jangjji-4"];
+const BUDDY = ["ssalnyang-1", "pyogo-2", "ssalnyang-6", "ssalnyang-5", "jangjji-2", "ssalnyang-4", "ssalnyang-3", "pyogo-1", "jangjji-3", "pyogo-3", "jangjji-4"];
 let drawNext = () => {};
 // 저장한 설정을 불러왔으면 매주 바뀌는 것만 묻는다.
-const asking = () => S.short ? WEEK : ORDER, editAll = () => { S.short = false; go("ask", 0); };
+const asking = () => S.short ? weekly() : ORDER.filter(tasteOk()), editAll = () => { S.short = false; go("ask", 0); };
 // one이면 저장한 설정에서 이 질문 하나만 고친다.
 function viewAsk(i, one) {
+  // 뒤로 가기로 지금은 묻지 않는 질문에 오면 끼니 질문을 보여 준다.
+  if (!ASK[i]) i = 0; if (!one && i === 3 && !oneMeal()) i = 2;
+  if (!one && i !== 1 && i !== 2) dropTaste();
   if (!one && !asking().includes(i)) S.short = false;
   const list = one ? [i] : asking(), at = list.indexOf(i), last = at === list.length - 1;
   const a = ASK[i], next = act("next", "primary", () => { if (one) { const done = saveSetup(); history.back(); if (!done) setTimeout(() => toast(KEEP_FAIL), 100); } else if (last) build(); else go("ask", list[at + 1]); }, one ? "저장" : last ? "식단 짜기" : "계속"), why = h("p", { class: "center hint why" });
@@ -224,7 +236,7 @@ function viewWelcome() {
   return { cls: "welcome", body: [h("div", { class: "logo" }, h("img", { src: "./stickers/logo.jpg", alt: "뭐해먹장", width: 900, height: 900 })), h("div", { class: "crew" }, scrap("jangjji-1", "memo"), scrap("ssalnyang-main", "plaid"), scrap("pyogo-1", "dot")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
     h("footer", { class: "foot" }, kept ? [act("load", "primary", () => go("usual"), "저장한 설정 불러오기"), h("div", { class: "two" }, fresh("text", "처음부터 고르기"), act("demo", "text", demo, "예시로 보기"))] : [fresh("primary", "식단 짜러 가기"), h("div", { class: "two" }, act("load", "text", noSetup, "설정 불러오기"), act("demo", "text", demo, "예시로 보기"))])] };
 }
-function demo() { S = blank(); Object.assign(S, { days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"], noDislike: true, kcal: 0 }); build(); }
+function demo() { S = blank(); Object.assign(S, { days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"], kcal: 0 }); build(); }
 
 /* ---------- 2. 식단 짜기 ---------- */
 // 영양은 재료와 밥 한 공기만 더한 추정값이다. 양념과 기름은 양이 재료표에 없어 빠져 있다.
@@ -286,6 +298,7 @@ function trial() {
   try { Object.assign(S, RESET()); makeSlots(); const asked = S.slots.length, r = solve().result; return { r, asked, lost: S.dropped }; } finally { Object.assign(S, was); }
 }
 function build() {
+  dropTaste();
   if (S.keep) { S.keep = false; if (!saveSetup()) setTimeout(() => toast(KEEP_FAIL), 100); }
   Object.assign(S, RESET(), { cooked: {}, finished: false, paid: null }); makeSlots(); S.asked = S.slots.filter((s) => s.m !== SWEET).length;
   result = solve().result; result.menu = byKind(result.menu, spread); go("building");
@@ -328,7 +341,7 @@ function viewHome() {
     h("div", { class: "cap" }, h("h2", {}, [...new Set(S.slots.map((s) => s.m))].sort().map((m) => TIMES[m]).join(" · ")), act("see-all", "seeall", () => go("plan"), "전체 보기")),
     result.menu.map((m, i) => h("article", { class: `dish ${tone(i)}${S.cooked[i] ? " done" : ""}`, "data-recipe": m.recipe_id }, plate(m), heart(m), plus(`${slotName(i)} ${m.name} 더 보기`, () => mealSheet(i), { "data-more": i }),
       h("button", { type: "button", class: "name", onclick: () => go("recipe", { id: m.recipe_id, at: i }) }, h("b", {}, m.name)), h("span", { class: "time" }, icon(S.cooked[i] ? "seal" : "clock"), S.cooked[i] ? "먹었어요" : `${m.minutes}분`), saveTag(costs[i], i))),
-    (S.allergies.length > 0 || S.allergyText.trim()) && safety(), about(S.themes.length > 0 && h("p", { class: "hint", id: "taste" }, `${S.themes.join(", ")}: ${mains()}끼 중 ${result.menu.filter((m) => !isSweet(m) && m.themes.some((t) => S.themes.includes(t))).length}끼에 넣었습니다.`), `조건: ${who()}, 예산 ${won(S.budget)}, ${S.maxMinutes > 60 ? "시간 상관없음" : `${S.maxMinutes}분 이내`}${S.allergies.length ? `, ${S.allergies.join("·")} 알레르기` : ""}.`, basis(), "추천은 안전을 보증하지 않습니다.")] };
+    (S.allergies.length > 0 || S.dislikes.length > 0 || S.allergyText.trim()) && safety(), about(S.themes.length > 0 && h("p", { class: "hint", id: "taste" }, `${S.themes.join(", ")}: ${mains()}끼 중 ${result.menu.filter((m) => !isSweet(m) && m.themes.some((t) => S.themes.includes(t))).length}끼에 넣었습니다.`), `조건: ${who()}, 예산 ${won(S.budget)}, ${S.maxMinutes > 60 ? "시간 상관없음" : `${S.maxMinutes}분 이내`}${S.allergies.length + S.dislikes.length ? `, ${[...S.allergies, ...S.dislikes].join(", ")} 제외` : ""}.`, basis(), "추천은 안전을 보증하지 않습니다.")] };
 }
 function mealSheet(i) {
   const m = result.menu[i], cost = Planner.mealCosts(result.menu, result.items, people()).costs[i];
@@ -389,7 +402,7 @@ function viewReport() {
 /* ---------- 4. 레시피 ---------- */
 function heart(r) { const on = favs.includes(r.recipe_id), b = h("button", { type: "button", class: "round fav", "aria-pressed": String(on), "aria-label": `${r.name} 즐겨찾기`, onclick: () => { favs = toggle(favs, r.recipe_id); try { localStorage.setItem("mwohae-favs", JSON.stringify(favs)); } catch { /* 저장이 막힌 브라우저에서는 이번에만 기억한다 */ } b.setAttribute("aria-pressed", String(favs.includes(r.recipe_id))); } }, icon("heart")); return b; }
 let filter = "맞는 메뉴";
-const blockedWhy = (r) => { const w = Planner.blockReason(r, D, cond()); if (w) { const off = DISLIKE.find((d) => S.dislikes.includes(d.name) && r.ingredients.some((x) => d.ids.includes(x.ingredient_id))); return / 뺌$/.test(w) && off ? `싫어하는 ${off.name}` : w; } return S.kcal && nutri(r).kcal > S.kcal ? `한 끼 ${S.kcal}kcal 넘음` : null; };
+const blockedWhy = (r) => { const w = Planner.blockReason(r, D, cond()); if (w) { const off = DISLIKE.find((d) => S.dislikes.includes(d.name) && r.ingredients.some((x) => d.ids.includes(x.ingredient_id))); return / 뺌$/.test(w) && off ? `${off.name} 뺌` : w; } return S.kcal && nutri(r).kcal > S.kcal ? `한 끼 ${S.kcal}kcal 넘음` : null; };
 function viewRecipes() {
   const list = D.recipes.map((r) => ({ r, why: blockedWhy(r) })).filter(({ r, why }) => filter === "전부" || (filter === "즐겨찾기" ? favs.includes(r.recipe_id) : !why));
   return { body: [header("레시피", scrap("ssalnyang-2")), h("div", { class: "pills scroller" }, ["맞는 메뉴", "전부", "즐겨찾기"].map((f) => pick("pill", filter === f, () => { filter = f; }, f))),
@@ -427,19 +440,7 @@ function viewCook({ id, at, step }) {
     h("footer", { class: "foot line" }, step > 0 && btn("ghost", () => move(step - 1), "이전"), act("step", "primary", () => { if (!end) return move(step + 1); if (at != null && result.menu[at] === r) { S.cooked[at] = true; toast(`${r.name}, 해 먹은 끼니로 표시했습니다.`); } history.back(); }, end ? "다 만들었어요" : "다음"))] };
 }
 
-/* ---------- 5. 내린 값 ---------- */
-let deal = "전체";
-function viewDeals() {
-  const all = D.ingredients.filter((i) => i.prev_price && i.price !== i.prev_price).map((i) => ({ i, d: i.price - i.prev_price })).sort((a, b) => a.d / a.i.prev_price - b.d / b.i.prev_price), used = new Set(result.items.filter((i) => !i.unused).map((i) => i.id));
-  // 겹쳐 놓은 카드. 앞 카드의 색(--prev)으로 가운데 홈을 그린다. 순서와 색은 시안의 Learning을 따른다.
-  const COLOR = ["lav", "white", "sun", "mint", "peach"], list = all.filter(({ d }) => deal === "내린 값" ? d < 0 : deal === "오른 값" ? d > 0 : true);
-  const row = ({ i, d }, k) => h("article", { class: `ticket tone ${COLOR[k % 5]}`, style: `--prev:var(--${k ? COLOR[(k - 1) % 5] : "paper"})`, "data-deal": i.ingredient_id }, h("h2", {}, i.name, h("br"), `${Math.round(Math.abs(d) / i.prev_price * 100)}% ${d < 0 ? "내렸어요" : "올랐어요"}`), h("p", {}, `${won(i.prev_price)} → ${won(i.price)} (${i.pack_label})`, used.has(i.ingredient_id) && h("span", { title: "내 식단에 있음", role: "img", "aria-label": "내 식단에 있음" }, icon("seal"))), h("span", { class: "rings", "aria-hidden": "true" }), h("span", { class: "seal" }, ing(i.ingredient_id)));
-  return { body: [header("내린 값", scrap("jangjji-2")), h("div", { class: "pills scroller" }, ["전체", "내린 값", "오른 값", "대형마트 비교"].map((f) => pick("pill", deal === f, () => { deal = f; }, f))),
-    deal === "대형마트 비교" ? martCard() || h("p", { class: "card" }, "견줄 재료가 없습니다.") : h("div", { class: "tickets" }, list.map(row)),
-    about(`${day(D.meta.prev_date)}과 ${day(D.meta.price_date)}의 aT 부전시장과 KAMIS 부산 전통시장 조사값을 견줬습니다. 가게 할인이 아니며 점포마다 다를 수 있습니다. 체크 표시는 내 식단에 있는 재료입니다.`, `지난주 값이 없는 재료는 뺐습니다: ${D.ingredients.filter((i) => !i.prev_price).map((i) => i.name).join(", ")}`)] };
-}
-
-/* ---------- 6. 장보기 ---------- */
+/* ---------- 5. 장보기 ---------- */
 function recount() { const b = Planner.basket(result.menu, D, cond()); result = { ...result, ...b, remain: result.budget - b.total }; }
 function buy(i) { const b = S.bought[i.id]; S.bought[i.id] = b ? { packs: b.packs + i.packs, price: (b.packs * b.price + i.cost) / (b.packs + i.packs) } : { packs: i.packs, price: i.price }; }
 function atHome(id) {
@@ -481,7 +482,12 @@ function replan(id, lead) {
   S.cooked = Object.fromEntries(from.flatMap((i, k) => S.cooked[i] && next.menu[k] === old[i] ? [[k, true]] : []));
   closeSheet(); again(); toast(`${lead} ${changed.length || lost.length ? `다시 짰습니다: ${[...changed, ...lost].join(", ")}.` : "식단은 그대로 두었습니다."} 총액 ${won(oldTotal)} → ${won(next.total)}${lost.length ? `. ${planText()}까지 됩니다.` : ""}`);
 }
-function finish() { for (const i of result.items) if (i.packs > 0) buy(i); recount(); S.finished = true; S.paid = Math.round(result.total); go("saved"); toast("장보기를 마쳤습니다."); }
+function finish() { for (const i of result.items) if (i.packs > 0) buy(i); recount(); S.finished = true; S.paid = Math.round(result.total); go("saved"); cheer(); }
+// 장보기를 마치면 마스코트 셋이 잠깐 뛰어오른다. 누르는 것을 막지 않고 저절로 사라진다.
+function cheer() {
+  const box = h("div", { class: "cheer", id: "cheer", role: "status" }, h("strong", {}, "아자!"), h("div", { class: "jump" }, ["pyogo-6", "jangjji-6", "ssalnyang-6"].map((n) => scrap(n))), h("span", {}, "장보기 완료!"));
+  toastBox.before(box); setTimeout(() => box.remove(), 2400);
+}
 
 const menuItem = (id, i, t, s, fn) => act(id, "menu", fn, icon(i), h("span", { class: "grow" }, h("b", {}, t), s && h("small", {}, s)), icon("next"));
 function addSheet() {
@@ -494,7 +500,7 @@ function homeSheet() {
 
 // 컴퓨터에서 볼 때만 시안처럼 시계를 보인다. 휴대폰은 자기 시계가 있다.
 const clockTick = () => { const d = new Date(); $("#clock").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }; clockTick(); setInterval(clockTick, 10000);
-const VIEWS = { plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, report: viewReport, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, deals: viewDeals, shop: viewShop };
+const VIEWS = { plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, report: viewReport, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
 const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
 Promise.all([load("../assets/sample.json"), load("./nutrition.json"), load("./extra.json")]).then(([d, n, x]) => {
   N = { ...n, foods: { ...x.foods, ...n.foods } }; const own = new Set(d.ingredients.map((i) => i.ingredient_id)), night = x.nights.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: ["night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));

@@ -34,7 +34,7 @@ async function session(w, flow) {
   const real = errors.filter((e) => !/ERR_CONNECTION_REFUSED/.test(e)); ok(w, `${flow}: 콘솔 오류·404 0건`, !real.length, real.join(" / ")); ws.close(); server.closeAllConnections(); server.close();
 }
 
-// 1. 질문 열두 개를 하나씩 답한다.
+// 1. 질문을 하나씩 답한다.
 async function asks({ w, js, click, say, txt, num, look, home, goBack }) {
   const locked = () => js(`document.querySelector("#next").disabled`), next = () => click("#next"), tap = (word) => js(`(()=>{document.querySelectorAll("[data-t]").forEach(e=>e.removeAttribute("data-t"));[...document.querySelectorAll(".pick")].find(b=>b.textContent.includes(${JSON.stringify(word)})).setAttribute("data-t","")})()`).then(() => click("[data-t]"));
   await js(`Promise.all([document.fonts.ready,document.querySelector(".logo img").decode()]).then(()=>1)`); ok(w, "깍두기 도면체 적용", await js(`[...document.fonts].filter(f=>f.family==="Kkakdugi"&&f.status==="loaded").length===2`)); ok(w, "첫 화면에 로고가 보임", await js(`(()=>{const i=document.querySelector(".logo img"),r=i.getBoundingClientRect();return i.naturalWidth>0&&r.height>200&&document.querySelector("#start").getBoundingClientRect().bottom<=innerHeight})()`)); await sleep(150);
@@ -42,24 +42,23 @@ async function asks({ w, js, click, say, txt, num, look, home, goBack }) {
   await look("01-첫화면"); await click("#start"); await say("어른 늘리기"); await say("아이 늘리기"); ok(w, "인원: 어른 2, 아이 1", (await txt(".who strong")) === "3"); await look("02-인원"); await next();
   ok(w, "안 고르면 계속을 누를 수 없음", await locked()); await tap("매일"); await look("03-요일"); await next();
   for (const m of ["아침", "점심", "저녁"]) await tap(m); await look("04-끼니"); ok(w, "7일 × 3끼 = 21끼", (await txt("#app")).includes("21끼")); await next();
-  ok(w, "맛을 안 고르면 계속을 누를 수 없음", await locked()); await tap("특별한 날"); await tap("아무거나"); ok(w, "'아무거나'를 누르면 고른 맛이 풀림", (await js(`S.themes.length`)) === 0); await look("04b-맛"); await next();
-  for (const m of ["전자레인지", "프라이팬", "냄비", "찜기", "믹서"]) await tap(m); const slow = () => js(`Planner.blockReason(recipe("R60"), D, { ...cond(), allergies: [], diets: [], soldOut: [] })`); ok(w, "처음에는 30분 이내, 40분 요리는 빠짐", (await txt("#minutes [aria-pressed=true]")) === "30분 이내" && (await slow()) === "40분 걸림"); await tap("상관없음"); ok(w, "시간 상관없음이면 40분 요리도 나옴", (await slow()) === null); await look("06-부엌"); await goBack(); ok(w, "휴대폰 뒤로 가기 → 앞 질문, 답은 그대로", (await js("S.noTheme")) && /당기는 맛/.test(await txt("h1"))); await next(); await next();
+  ok(w, "여러 끼면 맛을 묻지 않고 부엌으로", /부엌/.test(await txt("h1")) && (await txt(".bar small")) === "4/10");
+  for (const m of ["전자레인지", "프라이팬", "냄비", "찜기", "믹서"]) await tap(m); const slow = () => js(`Planner.blockReason(recipe("R60"), D, { ...cond(), allergies: [], diets: [], soldOut: [] })`); ok(w, "처음에는 30분 이내, 40분 요리는 빠짐", (await txt("#minutes [aria-pressed=true]")) === "30분 이내" && (await slow()) === "40분 걸림"); await tap("상관없음"); ok(w, "시간 상관없음이면 40분 요리도 나옴", (await slow()) === null); await look("06-부엌"); await goBack(); ok(w, "휴대폰 뒤로 가기 → 앞 질문, 답은 그대로", (await js("S.meals.join()")) === "0,1,2" && /언제 먹을까요/.test(await txt("h1"))); await next(); await next();
   const held = (k) => js(`document.querySelectorAll("[data-${k}][aria-pressed=true]").length`), all = await js("D.seasonings.length");
   ok(w, "양념: 처음에는 다 켜져 있고 장류가 맨 앞", (await held("pantry")) === all && (await js(`[...document.querySelectorAll("[data-pantry]")].slice(0,3).map(e=>e.textContent).join()`)) === "간장,된장,고추장"); await look("06b-양념");
   await tap("하나도"); ok(w, "양념: 모두 끄기", (await held("pantry")) === 0); await tap("다 있어요"); await click('[data-pantry="gochujang"]'); ok(w, "양념: 고추장만 끔", (await held("pantry")) === all - 1 && !(await js(`[...document.querySelectorAll(".pick.pill[aria-pressed=true]")].length`))); await next();
   ok(w, "냉장고: 모든 재료가 한 번씩 나옴", await js(`(()=>{const l=[...document.querySelectorAll("[data-have]")].map(e=>e.dataset.have);return l.length===D.ingredients.length&&new Set(l).size===l.length})()`)); await click('[data-have="onion"]'); await click('[data-have="tofu"]'); await look("06c-냉장고");
   await goBack(); await next(); ok(w, "냉장고: 돌아와도 고른 것이 남음", (await held("have")) === 2); await next();
   await tap("해산물까지"); await look("07-식단제한"); await next();
-  await tap("땅콩"); await tap("알레르기 없음"); ok(w, "'없음'을 누르면 고른 알레르기가 풀림", (await js(`document.querySelectorAll(".small[aria-pressed=true]").length`)) === 0); await tap("달걀"); await look("08-알레르기"); await next();
-  await tap("버섯"); await look("09-싫어하는재료"); await next(); await tap("네,"); await look("10-칼로리"); await next();
-  ok(w, "예산이 마지막 질문", (await txt(".bar small")) === "12/12" && (await txt("#next")) === "식단 짜기");
+  await tap("땅콩"); await tap("양파"); await tap("다 잘 먹어요"); ok(w, "'다 잘 먹어요'를 누르면 고른 것이 모두 풀림", (await js(`document.querySelectorAll(".small[aria-pressed=true]").length`)) === 0); await tap("달걀"); await tap("버섯"); ok(w, "못 먹는 것 한 화면에 같은 이름이 두 번 없음", await js(`(()=>{const l=[...document.querySelectorAll(".pick.small b")].map(e=>e.textContent);return l.length===Planner.ALLERGENS.length+DISLIKE.length&&new Set(l).size===l.length})()`)); await look("08-못먹는것"); await next(); await tap("네,"); await look("10-칼로리"); await next();
+  ok(w, "예산이 마지막 질문", (await txt(".bar small")) === "10/10" && (await txt("#next")) === "식단 짜기");
   // 냉장고에 양파와 두부가 있다고 답했으므로 5,000원으로도 끼니는 다 채워진다.
   const drag = async (v) => { await js(`(()=>{const e=document.querySelector("#budget");e.value=${v};e.dispatchEvent(new Event("input"))})()`); await sleep(500); return txt("#budget-fit"); };
   const fits = [await drag(5000), await drag(20000), await drag(140000)]; ok(w, "예산 막대를 끄는 중에도 문구가 바뀜", fits.join() === "같은 메뉴가 겹칩니다,같은 메뉴가 겹칩니다,충분합니다", fits.join(", "));
   await js(`(()=>{const e=document.querySelector("#budget");e.value=140000;e.dispatchEvent(new Event("input"));e.dispatchEvent(new Event("change"))})()`); await look("05-예산"); ok(w, "예산 막대", (await num("#budget-now")) === 140000); await next();
   await js("new Promise(r=>setTimeout(r,900))"); await look("11-짜는중"); await home();
   const ids = await js(`[...document.querySelectorAll("[data-recipe]")].map(e=>e.dataset.recipe)`);
-  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/sample.json"), "utf8")), bad = ids.filter((id) => D.recipes.find((r) => r.recipe_id === id).ingredients.some((x) => ["egg", "oyster_m", "enoki", "button_m", "pork", "ham", "chicken", "beef"].includes(x.ingredient_id)));
+  const D = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/sample.json"), "utf8")), bad = ids.filter((id) => D.recipes.find((r) => r.recipe_id === id).ingredients.some((x) => ["egg", "oyster_m", "enoki", "button_m", "king_oyster", "shiitake", "pork", "ham", "chicken", "beef"].includes(x.ingredient_id)));
   ok(w, "21끼에 달걀·버섯·고기가 없음", ids.length === 21 && !bad.length, `${ids.length}끼 ${bad}`);
   ok(w, "없는 고추장이 드는 메뉴가 없음", !ids.some((id) => D.recipes.find((r) => r.recipe_id === id).seasonings.includes("gochujang")));
   ok(w, "냉장고의 양파·두부는 장보기에 없음", await js(`S.have.join()==="onion,tofu"&&!result.items.some(i=>S.have.includes(i.id))`), await js(`"양파·두부를 쓰는 끼니 "+result.menu.filter(r=>r.ingredients.some(x=>S.have.includes(x.ingredient_id))).length+"개"`));
@@ -68,13 +67,13 @@ async function asks({ w, js, click, say, txt, num, look, home, goBack }) {
 
 // 3. 야식, 디저트, 당기는 맛. 자리마다 맞는 메뉴가 오는지, 예산과 아낀 금액이 맞는지 본다.
 async function extras({ w, js, click, say, txt, look, home, goBack }) {
-  const make = async (x) => { await js(`(()=>{S=blank();Object.assign(S,{days:[0,1,2],meals:[2,3,4],budget:80000,tools:["전자레인지","프라이팬","냄비"],diet:"",noAllergy:true,noDislike:true,noTheme:true,kcal:0},${JSON.stringify(x)});build()})()`); await home(); };
+  const make = async (x) => { await js(`(()=>{S=blank();Object.assign(S,{days:[0,1,2],meals:[2,3,4],budget:80000,tools:["전자레인지","프라이팬","냄비"],diet:"",noAllergy:true,kcal:0},${JSON.stringify(x)});build()})()`); await home(); };
   const good = () => js(`(()=>{const r=result;return r.menu.length===S.slots.length&&r.total<=S.budget&&r.menu.every((m,i)=>Planner.fits(m,kindOf(S.slots[i].m))&&!Planner.blockReason(m,D,cond()))})()`);
   await make({}); ok(w, "저녁·야식·디저트가 제자리에", (await good()) && (await js("result.menu.length")) === 9 && (await js("new Set(result.menu).size")) === 9); await look("30-디저트홈"); await click("#see-all"); await look("31-디저트전체"); await goBack();
   ok(w, "디저트는 배달 끼니로 세지 않음", (await js("savings().delivery")) === 15000 * 6 && (await txt(".sv")).includes("6끼, 디저트 3번"));
   ok(w, "바꿔도 종류가 그대로", await js(`(()=>{for(let i=0;i<S.slots.length;i++)swapMeal(i);return true})()`) && (await good()));
   await js(`(()=>{const i=S.slots.findIndex(s=>s.m===4);S.cooked[0]=true;const id=result.menu[i].ingredients[0].ingredient_id;S.soldOut=[id];replan(id,"시험")})()`); ok(w, "재료가 없어 다시 짜도 종류와 예산이 맞음", await good());
-  for (const t of await js("THEME.map(t=>t[0])")) { await make({ meals: [2], themes: [t], maxMinutes: 999, tools: ["전자레인지", "프라이팬", "냄비", "찜기", "믹서"] }); ok(w, `맛: ${t} 3끼 중 3끼`, (await good()) && (await txt("#taste")).includes("3끼 중 3끼"), await js("result.menu.map(m=>m.name).join(', ')+' '+result.total")); }
+  for (const t of await js("THEME.map(t=>t[0])")) { await make({ days: [1], meals: [1], themes: [t], maxMinutes: 999, tools: ["전자레인지", "프라이팬", "냄비", "찜기", "믹서"] }); ok(w, `맛: ${t} 1끼 중 1끼`, (await good()) && (await txt("#taste")).includes("1끼 중 1끼"), await js("result.menu.map(m=>m.name).join(', ')+' '+result.total")); }
   const tight = []; let shown = false;
   for (let budget = 5000; budget <= 13000; budget += 1000) {
     const one = (meals) => js(`(()=>{S=blank();Object.assign(S,{days:[0,1,2],meals:${JSON.stringify(meals)},budget:${budget},tools:["전자레인지","프라이팬","냄비"],diet:"",kcal:0});build();return {m:mains(),d:result.menu.length-mains(),t:S.dropped.join(" "),ok:result.total<=S.budget}})()`);
@@ -89,32 +88,41 @@ async function extras({ w, js, click, say, txt, look, home, goBack }) {
   ok(w, "맞는 메뉴가 없으면 예산 탓으로 말하지 않음", await js(`(()=>{S=blank();Object.assign(S,{days:[0],meals:[2],tools:["오븐"],diet:"",kcal:0,maxMinutes:20,pantry:[]});go("ask",4);return document.querySelector("#budget-fit").textContent+document.querySelector("#budget-more").textContent})()`).then((t) => /맞는 메뉴가 없습니다예산을 늘려도/.test(t)));
   const wait35 = await js(`(()=>{S=blank();Object.assign(S,{days:[0,1,2,3,4,5,6],meals:[0,1,2,3,4],budget:60000,tools:TOOL.map(t=>t[0]),diet:"",kcal:0,maxMinutes:999});const t=performance.now();trial();return Math.round(performance.now()-t)})()`); ok(w, "가장 긴 식단도 1초 안에 판단", wait35 < 1000, `${wait35}ms`);
   await js(`S=blank();S.days=[0];go("ask",2)`); await click(".meal:nth-of-type(5)"); ok(w, "디저트만 고르면 끼니도 묻기", await js(`document.querySelector("#next").disabled`)); for (const i of [1, 2, 3, 4]) await click(`.meal:nth-of-type(${i})`); await look("33-끼니다섯");
-  await js(`S.themes=["특별한 날"];go("ask",5)`); ok(w, "특별한 날은 시간 안내가 나옴", /30분이 넘습니다/.test(await txt("#slow-note")));
-  const big = await js(`(()=>{Object.assign(S,{days:[0,1,2,3,4,5,6],meals:[0,1,2,3,4],budget:150000,tools:TOOL.map(t=>t[0]),diet:"",kcal:0,maxMinutes:999,themes:[]});const t=performance.now();build();return Math.round(performance.now()-t)})()`); await home(); ok(w, "7일 × 5번도 3초 안에 짬", (await good()) && big < 3000, `${big}ms, ${await js("planText()")}`); await js(`go("recipe",{id:"S01"})`); await look("34-디저트레시피");
+  // 당기는 맛은 끼니가 딱 하나일 때만 묻는다.
+  const has = () => js(`asking().includes(3)`), set = (days, meals) => js(`S=blank();S.days=${JSON.stringify(days)};S.meals=${JSON.stringify(meals)};go("ask",2)`);
+  const when = []; for (const [d, m, want] of [[[1], [1], true], [[1], [3], true], [[1], [1, 4], true], [[1], [1, 2], false], [[1, 2], [1], false], [[1], [4], false]]) { await set(d, m); if ((await has()) !== want) when.push(`${d}/${m}`); } ok(w, "맛은 딱 한 끼일 때만 물음 (6가지)", !when.length, when.join(" "));
+  await set([1], [1]); await click("#next"); ok(w, "화요일 점심만 고르면 맛을 물음", /당기는 맛/.test(await txt("h1")) && (await txt(".bar small")) === "4/11" && await js(`document.querySelector("#next").disabled`)); await look("04b-맛");
+  await click(".tile:nth-of-type(4)"); await click(".tile:nth-of-type(6)"); ok(w, "'아무거나'를 누르면 고른 맛이 풀림", (await js("S.themes.length")) === 0); await click(".tile:nth-of-type(1)"); await click("#next");
+  await goBack(); await goBack(); await click(".meal:nth-of-type(3)"); await click("#next"); ok(w, "끼니를 늘리면 고른 맛을 버리고 건너뜀", /부엌/.test(await txt("h1")) && (await js("S.themes.length")) === 0);
+  await js(`S=blank();Object.assign(S,{days:[0],meals:[2]});S.themes=["특별한 날"];go("ask",5)`); ok(w, "특별한 날은 시간 안내가 나옴", /30분이 넘습니다/.test(await txt("#slow-note")));
+  const big = await js(`(()=>{Object.assign(S,{days:[0,1,2,3,4,5,6],meals:[0,1,2,3,4],budget:150000,tools:TOOL.map(t=>t[0]),diet:"",kcal:0,maxMinutes:999});const t=performance.now();build();return Math.round(performance.now()-t)})()`); await home(); ok(w, "7일 × 5번도 3초 안에 짬", (await good()) && big < 3000, `${big}ms, ${await js("planText()")}`); await js(`go("recipe",{id:"S01"})`); await look("34-디저트레시피");
 }
 
-// 4. 설정을 저장하고, 앱을 새로 연 뒤 불러와 질문 다섯 개로 짠다.
+// 4. 설정을 저장하고, 앱을 새로 연 뒤 불러와 질문 네 개로 짠다.
 async function keeps({ w, js, click, txt, look, home, goBack, send }) {
   const next = () => click("#next"), stored = () => js(`JSON.parse(localStorage.getItem("mwohae-setup"))`), reopen = async () => { await js("window.old=1"); await send("Page.navigate", { url: (await js("location.href")) }); for (let i = 0; i < 60 && !(await js(`!window.old&&!!document.querySelector("#start")`)); i++) await sleep(100); };
-  const full = () => js(`(()=>{S=blank();Object.assign(S,{adults:2,days:[0,1],meals:[2],budget:40000,tools:["프라이팬","전자레인지","냄비"],diet:"",allergies:["달걀"],allergyText:"키위",dislikes:["버섯"],noTheme:true,have:["onion"],kcal:0,pantry:S.pantry.filter(x=>x!=="gochujang")});go("ask",4)})()`);
+  const full = () => js(`(()=>{S=blank();Object.assign(S,{adults:2,days:[0,1],meals:[2],budget:40000,tools:["프라이팬","전자레인지","냄비"],diet:"",allergies:["달걀"],allergyText:"키위",dislikes:["버섯"],have:["onion"],kcal:0,pantry:S.pantry.filter(x=>x!=="gochujang")});go("ask",4)})()`);
   const guide = async (word) => { await click("#load"); await sleep(150); return (await txt("#sheet")).includes(word); };
   ok(w, "저장 전에도 불러오기가 보이고 첫 화면에 다 들어옴", await js(`!!document.querySelector("#start.primary")&&["#load","#demo"].every(q=>{const r=document.querySelector(q).getBoundingClientRect();return r.height>=44&&r.bottom<=innerHeight})`)); await look("38-저장전첫화면");
-  ok(w, "저장한 것이 없으면 저장하는 법을 알려 줌", await guide("아직 저장한 설정이 없습니다")); await look("39-저장안내"); await click("#load-start"); ok(w, "안내에서 바로 첫 질문으로", (await txt(".bar small")) === "1/12" && await js("sheet.hidden"));
+  ok(w, "저장한 것이 없으면 저장하는 법을 알려 줌", await guide("아직 저장한 설정이 없습니다")); await look("39-저장안내"); await click("#load-start"); ok(w, "안내에서 바로 첫 질문으로", (await txt(".bar small")) === "1/10" && await js("sheet.hidden"));
   await full(); await next(); await home(); ok(w, "고르지 않으면 아무것도 저장하지 않음", (await stored()) === null);
   await full(); await click(".keep"); await look("40-저장고르기"); await next(); await home(); const o = await stored(); ok(w, "저장을 고르면 기기에 남음", o && o.allergies.join() === "달걀" && o.noPantry.join() === "gochujang" && !("have" in o));
   await reopen(); ok(w, "다시 열면 불러오기가 보이고 첫 화면에 다 들어옴", await js(`!!document.querySelector("#load.primary")&&document.querySelector("#demo").getBoundingClientRect().bottom<=innerHeight`)); await look("41-불러오기");
-  await click("#load"); ok(w, "짜기 전에 알레르기를 보여 줌", (await txt("#usual-9")).includes("달걀, 키위") && (await txt("#usual-6")).includes("고추장")); await look("42-저장한설정");
+  await click("#load"); ok(w, "짜기 전에 알레르기를 보여 줌", (await txt("#usual-9")).includes("달걀, 버섯, 키위") && (await txt("#usual-6")).includes("고추장")); await look("42-저장한설정");
   await click("#usual-9"); await js(`(()=>{const e=[...document.querySelectorAll(".pick.small")].find(b=>b.textContent.includes("우유"));e.click()})()`); await look("43-하나고치기"); await goBack(); ok(w, "저장을 안 누르고 돌아오면 그대로", !(await txt("#usual-9")).includes("우유") && (await stored()).allergies.join() === "달걀");
-  await click("#usual-9"); await js(`[...document.querySelectorAll(".pick.small")].find(b=>b.textContent.includes("우유")).click()`); await next(); await sleep(150); ok(w, "하나만 고쳐 저장", (await txt("#usual-9")).includes("달걀, 우유, 키위"));
-  await click("#use"); ok(w, "질문이 다섯 개로 줄고 요일이 채워져 있음", (await txt(".bar small")) === "1/5" && (await js("S.days.join()")) === "0,1"); await next(); await next(); await js(`[...document.querySelectorAll(".tile")].pop().click()`); await next(); await next(); ok(w, "다섯 번째가 마지막이고 예산, 냉장고는 비어 있음", (await txt("#next")) === "식단 짜기" && (await js("S.have.length")) === 0 && (await js(`!!document.querySelector("#budget-now")`))); await look("44-마지막질문"); await next(); await home();
+  await click("#usual-9"); await js(`[...document.querySelectorAll(".pick.small")].find(b=>b.textContent.includes("우유")).click()`); await next(); await sleep(150); ok(w, "하나만 고쳐 저장", (await txt("#usual-9")).includes("달걀, 우유, 버섯, 키위"));
+  await click("#use"); ok(w, "질문이 네 개로 줄고 요일이 채워져 있음", (await txt(".bar small")) === "1/4" && (await js("S.days.join()")) === "0,1"); await next(); await next(); await next(); ok(w, "네 번째가 마지막이고 예산, 냉장고는 비어 있음", (await txt("#next")) === "식단 짜기" && (await js("S.have.length")) === 0 && (await js(`!!document.querySelector("#budget-now")`))); await look("44-마지막질문"); await next(); await home();
   ok(w, "불러온 알레르기·양념·인원으로 짬", await js(`result.menu.length===2&&S.adults===2&&["달걀","우유"].every(a=>cond().allergies.includes(a))&&result.menu.every(r=>!Planner.blockReason(r,D,cond())&&!r.seasonings.includes("gochujang"))`));
-  await js("addSheet()"); await look("45-더하기"); await click("#add-edit"); ok(w, "조건 고치기는 열두 개를 모두 보여 줌", (await txt(".bar small")) === "1/12"); await goBack();
+  await js("addSheet()"); await look("45-더하기"); await click("#add-edit"); ok(w, "조건 고치기는 열 개를 모두 보여 줌", (await txt(".bar small")) === "1/10"); await goBack();
   await js("addSheet()"); await click("#add-new"); await click("#wipe"); await look("46-지우기"); await click("#wipe-ok"); ok(w, "지우면 기기에서 사라지고 처음 화면으로", (await stored()) === null && await js(`!!document.querySelector("#start.primary")&&!document.querySelector("#load.primary")`));
   await js(`localStorage.setItem("mwohae-setup",JSON.stringify({...${JSON.stringify(o)},allergies:["없는이름"]}))`); await reopen(); ok(w, "앱과 맞지 않는 저장값은 쓰지 않고 새로 물음", !(await js(`!!document.querySelector("#load.primary")`)) && await guide("읽지 못했습니다"));
+  const old = { ...o, allergies: [], noAllergy: true, allergyText: "", noDislike: false, dislikes: ["버섯", "새우", "달걀", "오징어·낙지", "조개·홍합"] };
+  await js(`localStorage.setItem("mwohae-setup",${JSON.stringify(JSON.stringify(old))})`); await reopen(); await click("#load"); ok(w, "전에 저장한 싫어하는 재료도 못 먹는 것으로 불러옴", (await txt("#usual-9")).includes("갑각류, 달걀, 오징어, 조개류, 버섯"), await txt("#usual-9"));
+  await click("#usual-9"); ok(w, "불러온 뒤 '다 잘 먹어요'는 꺼져 있음", await js(`document.querySelector(".pick.row").getAttribute("aria-pressed")==="false"`)); await goBack(); await goBack();
   await js(`localStorage.setItem("mwohae-setup","{깨짐")`); await reopen(); ok(w, "깨진 저장값에도 앱이 열림", await js(`!!document.querySelector("#start.primary")`));
 }
 
-// 2. 예시 조건으로 홈, 레시피, 내린 값, 장보기를 돈다.
+// 2. 예시 조건으로 홈, 레시피, 장보기를 돈다.
 async function trip({ w, js, click, say, txt, num, look, home, goBack, send, server }) {
   await click("#demo"); await home(); await look("20-홈");
   ok(w, "예시: 3끼, 14,077원, 30,923원 아낌", (await num("#total")) === 14077 && (await js(`document.querySelectorAll("[data-recipe]").length`)) === 3 && (await js(`document.querySelector(".sv").dataset.saved`)) === "30923");
@@ -132,14 +140,15 @@ async function trip({ w, js, click, say, txt, num, look, home, goBack, send, ser
   await mouse("mousePressed", hold[1]); await mouse("mouseMoved", hold[1] + 60); await mouse("mouseMoved", hold[1] + 120); await look("35-바"); await mouse("mouseReleased", hold[1] + 120); await sleep(60); const down = await js("app.scrollTop"), knob = await js(`document.querySelector("#roll>div").getBoundingClientRect().y+22`) - hold[1]; await mouse("mouseMoved", hold[1] + 200);
   ok(w, "바를 잡고 내리면 화면이 내려가고, 놓으면 멈춤", down > 100 && Math.abs(knob - 120) < 3 && (await js("app.scrollTop")) === down, `화면 ${Math.round(down)}px, 조각 ${Math.round(knob)}px`); await js(`app.scrollTop=0`);
   await click("#tab-recipes"); await look("24-레시피목록"); ok(w, "맞는 메뉴에 달걀 요리 없음", !(await js(`!!document.querySelector("[data-card=R09],[data-card=R10]")`))); await say("전부"); ok(w, "전부에서는 빠진 까닭 표시", (await js(`document.querySelector("[data-card=R09]").textContent`)).includes("달걀 알레르기"));
-  await click("#tab-deals"); await look("25-내린값"); ok(w, "양파 28% 내림, 조사일 표시", (await txt("[data-deal=onion]")).includes("28% 내렸어요") && /12월 17일과 12월 24일/.test(await txt("#app")));
+  ok(w, "아래 탭은 넷, 내린 값 없음", (await js(`[...document.querySelectorAll("#tabs button")].map(b=>b.title).join()`)) === "레시피,식단,장보기,기록");
   await click("#tab-shop"); await look("26-장보기"); const before = await num("#total"), first = await js(`document.querySelector("[data-home]").dataset.home`);
   await click(`[data-home=${first}]`); ok(w, "집에 있어요 → 목록과 총액에서 빠짐", (await num("#total")) < before && !(await js(`!!document.querySelector("[data-item=${first}]")`))); await click(".chipb"); ok(w, "다시 넣으면 총액이 돌아옴", (await num("#total")) === before);
   await click(".tick"); ok(w, "샀어요 표시", (await js(`document.querySelectorAll(".shop.done").length`)) === 1); await click(".tick"); ok(w, "다시 누르면 취소", (await js(`document.querySelectorAll(".shop.done").length`)) === 0);
   const last = await js(`[...document.querySelectorAll("[data-item]")].pop().dataset.item`); await click(`[data-item=${last}] .name`); await look("27-값이다를때"); await click("#gone"); ok(w, "없어요 → 그 재료 없이 다시 짬", !(await js(`!!document.querySelector("[data-item=${last}]")`)) && (await num("#total")) <= 20000, await txt("#toast"));
   await click("[data-item] .name"); await goBack(); ok(w, "창이 열린 채 뒤로 가기 → 창만 닫힘", await js(`document.querySelector("#sheet").hidden&&!!document.querySelector("#finish")`));
   await click("[data-item] .name"); await js(`(()=>{const e=document.querySelector("#real");e.value=9000;e.form.requestSubmit()})()`); await js("new Promise(r=>setTimeout(r,80))"); ok(w, "비싸요 → 예산 안에서 다시 짬", /9,000원이라서/.test(await txt("#toast")) && (await num("#total")) <= 20000, await txt("#toast"));
-  const sum = await num("#total"); await click("#finish"); await look("28-아낀금액"); ok(w, "장보기 완료 → 아낀 금액", (await js(`+document.querySelector("#saved-card").dataset.saved`)) === 45000 - sum && (await txt("#saved-card")).includes("더 아꼈어요"));
+  const sum = await num("#total"); await click("#finish"); await sleep(250); ok(w, "장보기 완료 → 캐릭터 셋이 응원", (await txt("#cheer")).includes("아자!") && await js(`(async()=>{const l=[...document.querySelectorAll("#cheer img")];await Promise.all(l.map(i=>i.decode()));return l.length===3&&l.every(i=>i.naturalWidth>0)})()`)); await look("27b-응원");
+  await sleep(2600); ok(w, "응원은 저절로 사라짐", !(await js(`!!document.querySelector("#cheer")`))); await look("28-아낀금액"); ok(w, "장보기 완료 → 아낀 금액", (await js(`+document.querySelector("#saved-card").dataset.saved`)) === 45000 - sum && (await txt("#saved-card")).includes("더 아꼈어요"));
   await js(`(()=>{const e=document.querySelector("#paid");e.value=50000;e.form.requestSubmit()})()`); ok(w, "더 썼으면 그대로 알림", (await txt("#saved-card")).includes("이번에는 5,000원 더 들었어요"));
   await click("#report"); await look("29-월리포트"); ok(w, "월 리포트 예시 표시, 172,000원", (await txt("#example")).includes("예시 기록") && (await txt("#month")).includes("172,000원"));
   // 인터넷이 끊겨도 다시 열리는지 본다.
