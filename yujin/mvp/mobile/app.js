@@ -561,14 +561,25 @@ function atHome(id) {
   toast(S.have.includes(id) ? `집에 있는 ${josa(food(id).name, "을", "를")} 뺐습니다. 총액은 ${won(result.total)}입니다.` : result.total > result.budget ? `다시 넣으니 예산을 ${won(result.total - result.budget)} 넘습니다. 끼니를 바꿔 보세요.` : `${josa(food(id).name, "을", "를")} 다시 넣었습니다.`);
 }
 // 체크리스트 위에 늘 보이는 통합 지도. 접으면 다시 그려도 접힌 채로 둔다.
-let mapOpen = true;
-const marketMap = () => h("details", { class: "market", id: "market-map", open: mapOpen, ontoggle: (e) => { mapOpen = e.target.open; } }, h("summary", {}, "부전시장 지도"), h("div", { class: "map" }, Market.all()));
+// 재료의 핀을 누르면 그 재료를 파는 골목만 색이 남고, 다시 누르거나 이름표를 누르면 모두 돌아온다.
+let mapOpen = true, mapPick = null;
+function marketMap() {
+  if (!result.items.some((i) => i.id === mapPick && !i.had)) mapPick = null;
+  const f = mapPick && food(mapPick), l = f ? Market.where(f) : [], name = f && f.name + (Market.guess(f) ? " [가설]" : "");
+  const label = f ? `${name} 파는 골목: ${l.map((x) => x.name).join(", ")}` : `부전시장 지도: ${Market.groups.join(", ")} 파는 골목`;
+  return h("details", { class: "market", id: "market-map", open: mapOpen, ontoggle: (e) => { mapOpen = e.target.open; } }, h("summary", {}, "부전시장 지도"), h("div", { class: "map" }, Market.draw(f && l.map((x) => x.id), `${label}. 1호선 부전역 1번 출구가 가깝습니다.`)), f && h("button", { type: "button", class: "mapname", "aria-label": `${name}만 보는 중, 전체 보기`, onclick: () => pickMap(null) }, name, icon("close")));
+}
+function pickMap(id) {
+  mapPick = id === mapPick ? null : id; if (mapPick) mapOpen = true;
+  $("#market-map").replaceWith(marketMap()); app.querySelectorAll("[data-where]").forEach((p) => p.setAttribute("aria-pressed", String(p.dataset.where === mapPick)));
+  if (mapPick) $("#market-map").scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 function viewShop() {
   if (!result.menu.length) return { body: empty() };
   const got = (i) => i.had > 0 && i.packs === 0, done = result.items.filter(got).length, sv = savings(), mart = Planner.compareMart(result.items, D), gap = mart.mart - mart.market;
   const row = (i) => { const d = i.unused || i.changed ? 0 : Planner.drop(D, i.id), n = i.packs || i.had; return h("div", { class: "irow shop" + (got(i) ? " done" : ""), "data-item": i.id },
     h("button", { type: "button", class: "tick", "aria-pressed": String(got(i)), "aria-label": `${i.name} 샀어요`, disabled: S.finished, onclick: () => { if (got(i)) delete S.bought[i.id]; else buy(i); recount(); again(); pop(app.querySelector(`[data-item="${i.id}"] .tick`)); } }, icon("check")), ing(i.id),
-    h("div", { class: "grow" }, h("div", { class: "named" }, h("button", { type: "button", class: "name", "aria-label": `${i.name} 값이 다르거나 없을 때`, disabled: S.finished || got(i), onclick: () => itemSheet(i) }, h("b", {}, i.name), i.unused ? h("small", {}, "바뀐 식단에는 쓰지 않습니다") : h("small", {}, `${Math.round(i.needG)}g`)), !S.finished && !i.had && Market.where(food(i.id)).length > 0 && h("button", { type: "button", class: "pin", "aria-label": `${i.name}, 파는 골목 보기`, "data-where": i.id, onclick: () => whereSheet(i.id) }, icon("pin"))), d > 0 && h("small", { class: "sale" }, h("em", {}, "내림"), h("s", {}, won(i.price + d)))),
+    h("div", { class: "grow" }, h("div", { class: "named" }, h("button", { type: "button", class: "name", "aria-label": `${i.name} 값이 다르거나 없을 때`, disabled: S.finished || got(i), onclick: () => itemSheet(i) }, h("b", {}, i.name), i.unused ? h("small", {}, "바뀐 식단에는 쓰지 않습니다") : h("small", {}, `${Math.round(i.needG)}g`)), !S.finished && !i.had && Market.where(food(i.id)).length > 0 && h("button", { type: "button", class: "pin", "aria-label": `${i.name}, 파는 골목 보기`, "data-where": i.id, "aria-pressed": String(mapPick === i.id), onclick: () => pickMap(i.id) }, icon("pin"))), d > 0 && h("small", { class: "sale" }, h("em", {}, "내림"), h("s", {}, won(i.price + d)))),
     h("div", { class: "right" }, h("b", {}, won(got(i) ? i.paid : i.cost)), h("small", {}, `${i.pack}${n > 1 ? ` × ${n}` : ""}`)), !S.finished && !i.had && h("button", { type: "button", class: "round soft", "aria-label": `${i.name}, 집에 있어요`, "data-home": i.id, onclick: () => { atHome(i.id); again(); } }, icon("home"))); };
   const used = S.have.filter((id) => result.menu.some((r) => r.ingredients.some((x) => x.ingredient_id === id)));
   return { body: [header("부전시장 장보기", scrap("jangjji-4"), act("tab-add", "round plus", addSheet, icon("plus"))), unknown(),
@@ -578,17 +589,8 @@ function viewShop() {
     !S.finished && marketMap(),
     ["채소", "두부·콩나물", "달걀·정육", "수산", "과일·가공식품"].map((z) => { const l = result.items.filter((i) => i.zone === z); return l.length > 0 && [h("h2", {}, z), h("div", { class: "card list" }, l.map(row))]; }),
     used.length > 0 && [h("h2", {}, "집에 있어서 뺐어요"), h("div", { class: "chips" }, used.map((id) => btn("chipb", () => { atHome(id); again(); }, ing(id), food(id).name, icon("close"))))],
-    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기")), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
+    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. [가설] 두부, 콩나물, 김치는 안내도에 따로 없어 '부식' 골목으로 어림잡았습니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기")), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
     S.finished ? act("finish", "primary", () => go("saved"), "아낀 금액 보기") : act("finish", "primary", finish, done === result.items.length ? "장보기 완료" : "남은 것도 다 샀어요, 장보기 완료")] };
-}
-// 안내도에 품목이 적힌 골목을 약도로 보여 준다. 어느 점포에서 파는지는 아직 모른다고 함께 적는다.
-function whereSheet(id) {
-  const f = food(id), l = Market.where(f);
-  const nos = l.map((x) => x.no).join(", ");
-  openSheet(`${f.name} 사는 곳`, h("p", { class: "wherenos", id: "where-nos" }, h("b", {}, `${nos}번`), Market.guess(f) && " [가설]"), h("p", { class: "hint" }, "지하철은 부전역 1번 출구가 가깝습니다."), h("div", { class: "map" }, Market.draw(l.map((x) => x.id), `${f.name} 파는 골목 약도: ${l.map((x) => `${x.no}번 ${x.name}`).join(", ")}. 1호선 부전역 1번 출구가 가깝습니다.`)),
-    h("details", { class: "about" }, h("summary", {}, "골목 이름과 참고"), h("ol", { class: "alleys" }, l.map((x) => h("li", {}, h("i", {}, x.no), x.name))), Market.guess(f) && h("p", { class: "hint", id: "where-guess" }, `[가설] 안내도에 ${josa(f.name, "이", "가")} 따로 없어 '부식' 골목으로 어림잡았습니다.`),
-    h("p", { class: "hint" }, "골목까지만 알려 드립니다. 파는 점포는 현장에서 확인하기 전입니다."),
-    h("p", { class: "hint" }, "부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그린 약도입니다. 거리와 방향은 어림입니다. ", h("a", { href: Market.url, target: "_blank", rel: "noopener" }, "원본 안내도 열기"))));
 }
 function itemSheet(i) {
   const src = food(i.id), gone = (lead) => { S.soldOut = [...S.soldOut, i.id]; replan(i.id, lead); };
