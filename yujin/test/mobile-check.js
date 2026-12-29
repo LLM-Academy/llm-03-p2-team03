@@ -1,4 +1,4 @@
-// 실행: node yujin/test/mobile-check.js [캡처를 저장할 폴더]
+// 실행: node yujin/test/mobile-check.js [캡처를 저장할 폴더] [한 갈래만: 질문·예시·추가·저장]
 // Chrome을 화면 없이 띄워 모바일 앱을 실제로 누른다. 추가 설치가 필요 없다.
 const { spawn } = require("child_process"), http = require("http"), fs = require("fs"), path = require("path"), os = require("os");
 const ROOT = path.join(__dirname, "../mvp"), OUT = process.argv[2];
@@ -59,7 +59,7 @@ async function asks({ w, js, click, say, txt, num, look, home, goBack }) {
   // 냉장고에 양파와 두부가 있다고 답했으므로 5,000원으로도 끼니는 다 채워진다.
   const drag = async (v) => { await js(`(()=>{const e=document.querySelector("#budget");e.value=${v};e.dispatchEvent(new Event("input"))})()`); await sleep(500); return txt("#budget-fit"); };
   const fits = [await drag(5000), await drag(20000), await drag(140000)]; ok(w, "예산 막대를 끄는 중에도 문구가 바뀜", fits.join() === "같은 메뉴가 겹칩니다,같은 메뉴가 겹칩니다,충분합니다", fits.join(", "));
-  await js(`(()=>{const e=document.querySelector("#budget");e.value=140000;e.dispatchEvent(new Event("input"));e.dispatchEvent(new Event("change"))})()`); await look("05-예산"); ok(w, "예산 막대", (await num("#budget-now")) === 140000); await next();
+  await js(`(()=>{const e=document.querySelector("#budget");e.value=140000;e.dispatchEvent(new Event("input"));e.dispatchEvent(new Event("change"))})()`); await look("05-예산"); ok(w, "예산 막대", (await num("#budget-now")) === 140000 && (await js(`document.querySelector("#budget").step`)) === "5000"); await next();
   await js("new Promise(r=>setTimeout(r,900))"); await look("11-짜는중"); await home();
   const ids = await js(`[...document.querySelectorAll("[data-recipe]")].map(e=>e.dataset.recipe)`);
   const D = JSON.parse(fs.readFileSync(path.join(ROOT, "assets/sample.json"), "utf8")), bad = ids.filter((id) => D.recipes.find((r) => r.recipe_id === id).ingredients.some((x) => ["egg", "oyster_m", "enoki", "button_m", "king_oyster", "shiitake", "pork", "ham", "chicken", "beef"].includes(x.ingredient_id)));
@@ -131,10 +131,20 @@ async function trip({ w, js, click, say, txt, num, look, home, goBack, send, ser
   ok(w, "메뉴마다 아낀 금액의 합 = 전체 아낀 금액", Math.abs((await js(`[...document.querySelectorAll("[data-save]")].reduce((s,e)=>s+Number(e.dataset.save),0)`)) - 30923) <= 3 && (await txt(".sv mark")) === "30,923원" && /45,000원/.test(await txt(".versus")));
   ok(w, "조사값 출처와 샘플 표시", /전국 상표 제품 12월 23일 \(두부\)/.test(await txt("#app")) && /샘플 데이터/.test(await txt("#status")));
   await click("[data-recipe] .name"); await look("21-레시피"); ok(w, "열량에 추정 표시와 출처", /추정.*USDA/.test(await txt("#nutri"))); await say("만드는 법 · 4단계"); await look("22-만드는법");
-  ok(w, "사진이 예시임을 표시", /비슷한 요리의 예시/.test(await txt("#app"))); await click("#cook"); await click("#step"); await say("3분 재기"); await look("23-요리"); ok(w, "타이머가 움직임", /^2:5\d|3:00$/.test(await txt(".clock"))); for (let i = 0; i < 3; i++) await click("#step"); await goBack();
+  ok(w, "사진이 예시임을 표시", /비슷한 요리의 예시/.test(await txt("#app"))); await click("#cook"); await look("23-요리"); ok(w, "요리: 모든 단계가 한 화면에 있고 다음·타이머가 없음", await js(`document.querySelectorAll("#app.cook .steps li").length===4&&!document.querySelector("#step,.timer,.clock")`)); await click("#cook-done"); await goBack();
   ok(w, "다 만들면 해 먹은 끼니로 표시", (await js(`document.querySelectorAll(".dish.done").length`)) === 1);
   const m1 = await js(`[...document.querySelectorAll("[data-recipe]")].map(e=>e.dataset.recipe)`); await click("[data-more='1']"); await look("20b-끼니창"); await click("#meal-swap"); const m2 = await js(`[...document.querySelectorAll("[data-recipe]")].map(e=>e.dataset.recipe)`); ok(w, "한 끼만 바뀜", m1[0] === m2[0] && m1[1] !== m2[1] && m1[2] === m2[2] && (await num("#total")) <= 20000);
   await click("#see-all"); await look("20c-전체식단"); await click("[data-swap='2']"); await goBack(); ok(w, "전체 식단에서도 바꿈", (await js(`document.querySelectorAll("[data-recipe]")[2].dataset.recipe`)) !== m2[2] && (await num("#total")) <= 20000);
+  // 손잡이를 끌어 끼니를 맞바꾼다. 해 먹은 표시는 메뉴를 따라가고 총액은 그대로다.
+  const plan = () => js(`JSON.stringify([result.menu.map(m=>m.recipe_id),result.menu.map((_,i)=>!!S.cooked[i]),result.total])`).then(JSON.parse), spot = (i) => js(`(()=>{const r=document.querySelector("[data-grip='${i}']").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`);
+  await click("#see-all"); await js("app.scrollTop=0"); const p0 = await plan(), [gx, g0] = await spot(0), touch = (type, y) => send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x: gx, y }] });
+  await touch("touchStart", g0); await touch("touchMove", g0 + 20);
+  // 놓을 끼니가 화면 밖이면 아래 끝에 대고 저절로 내려오기를 기다린다.
+  const tall = await js("innerHeight"); let g2 = (await spot(2))[1]; for (let i = 0; i < 40 && g2 > tall - 75; i++) { await touch("touchMove", tall - 20); await sleep(50); g2 = (await spot(2))[1]; }
+  await touch("touchMove", g2); await sleep(60); await look("20d-끌기"); await touch("touchEnd"); await sleep(120); const p1 = await plan();
+  ok(w, "손가락으로 끌면 두 끼니만 맞바뀌고 총액은 그대로", p1[0].join() === [p0[0][2], p0[0][1], p0[0][0]].join() && p1[1].join() === [p0[1][2], p0[1][1], p0[1][0]].join() && p1[2] === p0[2], await txt("#toast"));
+  await js("app.scrollTop=0"); await touch("touchStart", (await spot(0))[1]); await touch("touchMove", 5); await sleep(60); await touch("touchEnd"); await sleep(80); ok(w, "빈 곳에 놓으면 그대로", (await plan()).join() === p1.join());
+  await click("[data-grip='0']"); await click("[data-grip='2']"); ok(w, "손잡이 두 개를 차례로 눌러도 맞바뀜", (await plan()).join() === p0.join()); await goBack();
   await click("#tab-journal"); await look("24b-기록");
   await js(`document.querySelector(".slide").scrollIntoView({block:"center",behavior:"instant"})`); await sleep(80); const fat = () => js(`(()=>{const g=[...document.querySelectorAll("#kcal .gauge")].pop().getBoundingClientRect(),p=document.querySelector("#kcal").getBoundingClientRect();return g.right<=p.right})()`), pull = async (sel, dx) => { const [x, y] = await js(`(()=>{const r=document.querySelector("${sel}").getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`); for (const [type, at] of [["mousePressed", x], ["mouseMoved", x + dx / 2], ["mouseMoved", x + dx], ["mouseReleased", x + dx]]) await send("Input.dispatchMouseEvent", { type, x: at, y, button: "left", buttons: type === "mouseReleased" ? 0 : 1, clickCount: 1 }); await sleep(80); };
   const cutOff = !(await fat()); await pull(".slide i", 120); const shown = await fat(); await look("24c-지방"); await pull("#kcal .gauges", 200); const backTo = !(await fat()); await pull("#kcal .gauges", -140); ok(w, "열량: 가로 바나 칸을 끌면 지방 칸이 다 보임", cutOff && shown && backTo && (await fat()), [cutOff, shown, backTo].join()); await js("app.scrollTop=0"); ok(w, "기록: 전체 = 먹은 것 + 남은 것", await js(`(()=>{const [a,b,c]=[...document.querySelectorAll("#kcal .meter b")].map(e=>+e.textContent.replace(/\\D/g,""));return a===b+c&&c>0})()`)); await click("#saved"); ok(w, "기록에서 아낀 금액으로", await js(`!!document.querySelector("#saved-card")`)); await goBack();
@@ -164,7 +174,7 @@ async function trip({ w, js, click, say, txt, num, look, home, goBack, send, ser
 (async () => {
   const kill = setTimeout(() => { console.error("시간 초과"); running.forEach((c) => c.kill()); process.exit(2); }, 150000);
   // Chrome을 한꺼번에 네 개까지만 띄운다. 더 띄우면 느려져 멀쩡한 시험이 "응답 없음"으로 멈춘다.
-  const jobs = [[390, "예시"], [320, "예시"], [390, "질문"], [320, "질문"], [390, "추가"], [320, "추가"], [390, "저장"], [320, "저장"]]; const worker = async () => { while (jobs.length) { const [w, f] = jobs.shift(); await session(w, f).catch((e) => ok(w, f + " 시험 중단", false, e.message)); } };
+  const jobs = [[390, "예시"], [320, "예시"], [390, "질문"], [320, "질문"], [390, "추가"], [320, "추가"], [390, "저장"], [320, "저장"]].filter(([, f]) => !process.argv[3] || f === process.argv[3]); const worker = async () => { while (jobs.length) { const [w, f] = jobs.shift(); await session(w, f).catch((e) => ok(w, f + " 시험 중단", false, e.message)); } };
   try { await Promise.all(Array.from({ length: 4 }, worker)); }
   finally { clearTimeout(kill); running.forEach((c) => c.kill()); }
   for (const [w, n, p, m] of results.sort((a, b) => b[0] - a[0])) console.log(`| ${w}px | ${n} | ${p ? "통과" : "실패"} | ${m} |`);

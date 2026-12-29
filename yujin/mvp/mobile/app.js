@@ -101,7 +101,7 @@ function savedSetup() {
     const good = int(o.adults, 1, 4) && int(o.kids, 0, 4) && int(o.budget, 5000, 150000) && o.base > 0 && [20, 30, 999].includes(o.maxMinutes) && [0, 450, 500, 600, 700].includes(o.kcal) && ["", "채식", "돼지고기 제외", "해산물"].includes(o.diet) && typeof o.allergyText === "string"
       && some(o.allergies, Planner.ALLERGENS) && some(o.dislikes, DISLIKE.map((d) => d.name)) && some(o.tools, TOOL.map((t) => t[0])) && some(o.days, [0, 1, 2, 3, 4, 5, 6]) && some(o.meals, [0, 1, 2, 3, 4]) && Array.isArray(o.noPantry);
     if (!good) return null;
-    KEPT.forEach((k) => { s[k] = o[k]; }); s.pantry = s.pantry.filter((id) => !o.noPantry.includes(id)); s.meals = s.meals.filter((m) => m < TIMES.length); s.short = true; // 전에 저장한 야식과 디저트는 버린다
+    KEPT.forEach((k) => { s[k] = o[k]; }); s.pantry = s.pantry.filter((id) => !o.noPantry.includes(id)); s.meals = s.meals.filter((m) => m < TIMES.length); s.short = true; s.budget = Math.round(s.budget / 5000) * 5000; // 예산은 5,000원 단위로 맞춘다. 전에 저장한 야식과 디저트는 버린다
    
     S = s; return USUAL.every((i) => ASK[i].ok()) ? s : null;
   } catch { return null; } finally { S = was; }
@@ -173,7 +173,7 @@ const ASK = [
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => { if (fit.isConnected) test(); }, 200); };
     draw(); test();
     return [h("div", { class: "card money" }, h("div", { class: "notes", "aria-hidden": "true" }, h("i", {}, "천원"), h("i", {}, "오천원"), h("i", {}, "만원")), amount, h("span", {}, `${askText()} 장보기`),
-      h("input", { id: "budget", type: "range", min: 5000, max: 150000, step: 1000, value: S.budget, "aria-label": "장보기 예산", oninput: (e) => { S.budget = +e.target.value; draw(); soon(); }, onchange: test }), h("div", { class: "ends" }, h("small", {}, won(5000)), h("small", {}, won(150000)))),
+      h("input", { id: "budget", type: "range", min: 5000, max: 150000, step: 5000, value: S.budget, "aria-label": "장보기 예산", oninput: (e) => { S.budget = +e.target.value; draw(); soon(); }, onchange: test }), h("div", { class: "ends" }, h("small", {}, won(5000)), h("small", {}, won(150000)))),
       h("div", { class: "two" }, h("p", { class: "card" }, each, h("small", {}, S.meals.includes(SWEET) ? "한 사람 한 번" : "한 사람 한 끼")), h("p", { class: "card" }, fit, h("small", {}, who()))), more,
       about("앞에서 고른 조건으로 식단을 짜 보고 알려 드립니다.", "조사값으로 계산하며, 고른 금액을 넘기지 않습니다. 쌀과 양념은 집에 있다고 보고 뺐습니다.")]; } },
   { q: "부엌에 무엇이 있나요?", ok: () => S.tools.length, no: "하나 이상 고르세요", body: () => [
@@ -358,15 +358,45 @@ function viewHome() {
 function mealSheet(i) {
   const m = result.menu[i], cost = Planner.mealCosts(result.menu, result.items, people()).costs[i];
   openSheet(m.name, h("p", { class: "hint" }, `${slotName(i)} · ${m.minutes}분 · 이 끼니 몫 ${won(cost)}(추정)`),
-    menuItem("cook", "play", "요리 시작", `${m.steps.length}단계`, () => go("cook", { id: m.recipe_id, at: i, step: 0 })),
+    menuItem("cook", "play", "요리 시작", `${m.steps.length}단계`, () => go("cook", { id: m.recipe_id, at: i })),
     !S.finished && menuItem("meal-swap", "swap", "다른 메뉴로 바꾸기", "", () => { closeSheet(); swapMeal(i); }),
     menuItem("meal-done", "check", S.cooked[i] ? "먹은 표시 지우기" : "해 먹었어요", "", () => { S.cooked[i] = !S.cooked[i]; closeSheet(); again(); }));
 }
+// 두 끼니의 자리만 맞바꾼다. 해 먹은 표시는 메뉴를 따라간다. 재료는 한꺼번에 사므로 장보기 목록과 총액은 그대로다.
+function trade(a, b) {
+  const flip = (l) => { [l[a], l[b]] = [l[b], l[a]]; };
+  result.menu = result.menu.slice(); flip(result.menu); flip(S.cooked);
+  again(); app.querySelector(`[data-grip="${b}"]`).focus({ preventScroll: true });
+  toast(`${josa(slotName(a), "과", "와")} ${josa(slotName(b), "을", "를")} 맞바꿨습니다. 장보기 총액은 그대로입니다.`);
+}
+// 전체 식단의 손잡이. 끌어서 다른 끼니 위에 놓거나, 손잡이 두 개를 차례로 누르면 맞바꾼다.
+function gripMaker() {
+  let picked = null;
+  const choose = (i) => { picked = i; app.querySelectorAll("[data-grip]").forEach((g) => { const on = +g.dataset.grip === i; g.setAttribute("aria-pressed", String(on)); g.closest(".irow").classList.toggle("picked", on); }); };
+  return (i) => {
+    let from = null, y = 0, moved = false, over = null;
+    const row = () => g.closest(".irow"), mark = (r) => { if (over !== r) { over?.classList.remove("over"); r?.classList.add("over"); over = r; } };
+    const draw = () => {
+      row().style.transform = `translateY(${y - from.y + app.scrollTop - from.top}px)`;
+      mark([...app.querySelectorAll("[data-slot]")].find((r) => { const b = r.getBoundingClientRect(); return r !== row() && y >= b.top && y <= b.bottom; }) || null);
+    };
+    // 화면 위아래 끝으로 끌고 가면 저절로 스크롤한다.
+    const edge = () => { if (!from || !g.isConnected) return; const b = app.getBoundingClientRect(), v = y < b.top + 70 ? -8 : y > b.bottom - 70 ? 8 : 0; if (moved && v) { const max = from.max; app.scrollTop = Math.max(0, Math.min(max, app.scrollTop + v)); draw(); } requestAnimationFrame(edge); };
+    const end = (drop) => { if (!from) return; const to = over; from = null; mark(null); row().style.transform = ""; row().classList.remove("drag"); if (drop && to) trade(i, +to.dataset.slot); };
+    const g = h("button", { type: "button", class: "grip", "data-grip": i, "aria-pressed": "false", "aria-label": `${slotName(i)} ${result.menu[i].name} 자리 옮기기`,
+      onclick: () => { if (moved) { moved = false; return; } if (picked == null) { choose(i); toast("맞바꿀 끼니의 손잡이를 누르세요."); } else if (picked === i) { choose(null); toastBox.hidden = true; } else trade(picked, i); } }, icon("grip"));
+    g.addEventListener("pointerdown", (e) => { if (e.button) return; moved = false; y = e.clientY; from = { y, top: app.scrollTop, max: app.scrollHeight - app.clientHeight }; g.setPointerCapture(e.pointerId); requestAnimationFrame(edge); });
+    g.addEventListener("pointermove", (e) => { if (!from) return; y = e.clientY; if (!moved && Math.abs(y - from.y) < 6) return; if (!moved) { moved = true; choose(null); row().classList.add("drag"); } draw(); });
+    g.addEventListener("pointerup", () => end(moved)); g.addEventListener("pointercancel", () => end(false));
+    return g;
+  };
+}
 function viewPlan() {
+  const grip = gripMaker(), many = result.menu.length > 1;
   const { costs } = Planner.mealCosts(result.menu, result.items, people()), slots = S.slots.slice(0, result.menu.length), offs = [...new Set(slots.map((s) => s.off))];
   const t = new Date(), strip = Array.from({ length: 7 }, (_, k) => { const d = new Date(t); d.setDate(t.getDate() + k); const on = offs.includes(k); return h("button", { type: "button", class: k ? "" : "now", disabled: !on, "aria-label": `${d.getMonth() + 1}월 ${d.getDate()}일${on ? " 식단 보기" : " 식단 없음"}`, onclick: () => app.querySelector(`[data-day="${k}"]`).scrollIntoView({ behavior: "smooth", block: "start" }) }, h("small", {}, k ? DAYS[(d.getDay() + 6) % 7] : "오늘"), h("b", {}, d.getDate()), on && h("i", {})); });
-  const row = (i) => { const m = result.menu[i]; return h("div", { class: "irow", "data-cost": costs[i] }, plate(m), h("button", { type: "button", class: "grow name", onclick: () => go("recipe", { id: m.recipe_id, at: i }) }, h("b", {}, m.name), h("small", {}, `${TIMES[S.slots[i].m]} · ${m.minutes}분${S.cooked[i] ? " · 먹었어요" : ""}`)), h("b", {}, won(costs[i])), !S.finished && swapBtn(i)); };
-  return { body: [back("전체 식단"), h("div", { class: "strip" }, strip), offs.map((o) => { const ids = slots.map((s, i) => s.off === o ? i : -1).filter((i) => i >= 0); return h("section", { class: "dayset", "data-day": o }, h("header", {}, h("b", {}, slotDay(S.slots[ids[0]])), h("small", { class: "grow" }, md(S.slots[ids[0]])), h("small", {}, won(ids.reduce((s, i) => s + costs[i], 0)))), h("div", { class: "card list" }, ids.map(row))); }),
+  const row = (i) => { const m = result.menu[i]; return h("div", { class: "irow", "data-cost": costs[i], "data-slot": i }, many && grip(i), plate(m), h("button", { type: "button", class: "grow name", onclick: () => go("recipe", { id: m.recipe_id, at: i }) }, h("b", {}, m.name), h("small", {}, `${TIMES[S.slots[i].m]} · ${m.minutes}분${S.cooked[i] ? " · 먹었어요" : ""}`)), h("b", {}, won(costs[i])), !S.finished && swapBtn(i)); };
+  return { body: [back("전체 식단"), h("div", { class: "strip" }, strip), many && h("p", { class: "hint center" }, "왼쪽 손잡이를 끌어 다른 끼니 위에 놓으면 서로 바뀝니다."), offs.map((o) => { const ids = slots.map((s, i) => s.off === o ? i : -1).filter((i) => i >= 0); return h("section", { class: "dayset", "data-day": o }, h("header", {}, h("b", {}, slotDay(S.slots[ids[0]])), h("small", { class: "grow" }, md(S.slots[ids[0]])), h("small", {}, won(ids.reduce((s, i) => s + costs[i], 0)))), h("div", { class: "card list" }, ids.map(row))); }),
     h("p", { class: "card line tone sun" }, h("b", { class: "grow" }, `${planText()} 장보기`), h("b", {}, won(result.total))), about("끼니 금액은 장보기 총액을 쓰는 양대로 나눈 추정입니다.", basis())] };
 }
 // 시안의 Journal
@@ -450,20 +480,17 @@ function viewRecipe({ id, at }) {
       h("div", { class: "card line tone sun" }, h("div", { class: "grow" }, h("b", {}, won(total)), h("small", {}, inPlan ? " 이번 식단에서 이 끼니 몫" : " 이 메뉴만 장볼 때")), h("span", {}, who())), seg,
       part === "재료" ? h("div", { class: "card list" }, r.ingredients.map((x) => h("div", { class: "irow" }, ing(x.ingredient_id), h("b", { class: "grow" }, food(x.ingredient_id).name), h("span", {}, `${Math.round(x.grams * people())}g`), h("span", { class: "won" }, rowCost(x)))), h("p", { class: "hint" }, !r.seasonings.length ? "양념은 따로 필요 없습니다." : `집에 있어야 할 것: ${r.seasonings.map((s) => D.seasonings.find((y) => y.seasoning_id === s).name).join(", ")}`))
         : h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s), times(s).length > 0 && h("small", { class: "time" }, icon("clock"), times(s).map((t) => t.label).join(", ")))))), part !== "재료" && people() !== 1 && h("p", { class: "hint" }, "만드는 법의 양은 1인분입니다."), safety(), about(`${r.review}.`, r.source && `레시피 출처: ${r.source}`, window.PHOTOS[id] && "사진은 비슷한 요리의 예시입니다. 이 레시피로 만든 음식이 아닙니다.")),
-    h("footer", { class: "foot" }, act("cook", "primary", () => go("cook", { id, at, step: 0 }), icon("play"), "요리 시작"))] };
+    h("footer", { class: "foot" }, act("cook", "primary", () => go("cook", { id, at }), icon("play"), "요리 시작"))] };
 }
 const WORD = { cheese: ["치즈"], ramen: ["라면", "면을", "면과"], somen: ["소면"], walnut: ["호두", "견과"], almond: ["아몬드", "견과"], bread: ["식빵", "빵"], pork: ["돼지고기", "고기", "등심"], chicken: ["닭"], oyster_m: ["버섯"], enoki: ["팽이버섯", "버섯"], button_m: ["양송이"], egg: ["달걀", "계란"], beef: ["소고기", "쇠고기"], zucchini: ["애호박", "호박"], green_chili: ["풋고추", "청고추", "청홍고추"], red_chili: ["홍고추", "붉은 고추"], scallion: ["쪽파", "실파"], radish: ["무를", "무는", "무가", "무와", "무 위", "나박썬 무", "썬 무"], pear: ["배즙", "배는", "배를"], big_napa: ["배추", "배춧잎"], seaweed: ["미역"], mussel: ["홍합"], mussel_shell: ["홍합"], tuna: ["참치"], soybean: ["콩을", "콩은"], broccoli: ["브로콜리", "브로컬리"] };
 const chips = (r, s) => { const hit = r.ingredients.filter((x) => (WORD[x.ingredient_id] || [food(x.ingredient_id).name]).some((w) => s.includes(w))); return hit.length > 0 && h("div", { class: "chips" }, hit.map((x) => h("span", {}, ing(x.ingredient_id), `${food(x.ingredient_id).name} ${x.grams}g`))); };
 const times = (s) => [...s.matchAll(/(\d+)(분|초)/g)].map((m) => ({ label: m[0], sec: +m[1] * (m[2] === "분" ? 60 : 1) }));
-function viewCook({ id, at, step }) {
-  const r = recipe(id), s = r.steps[step], end = step === r.steps.length - 1, clock = h("output", { class: "clock", hidden: true }), pal = h("div", { class: "pal" }); let timer = 0;
-  // 요리 중에는 쌀냥, 시간을 재면 표고가 나온다.
-  const show = (n) => pal.replaceChildren(scrap(n, "plaid")); show(end ? "ssalnyang-6" : ["ssalnyang-3", "ssalnyang-4", "ssalnyang-5"][step % 3]);
-  leaveView = () => clearInterval(timer);
-  const run = (sec) => { clearInterval(timer); const stop = Date.now() + sec * 1000; clock.hidden = false; show("pyogo-2"); const tick = () => { const l = Math.max(0, Math.ceil((stop - Date.now()) / 1000)); clock.textContent = `${Math.floor(l / 60)}:${String(l % 60).padStart(2, "0")}`; if (!l) { clearInterval(timer); clock.textContent = "다 됐어요"; show("pyogo-5"); toast("시간이 다 됐습니다."); if (navigator.vibrate) navigator.vibrate([300, 150, 300]); } }; tick(); timer = setInterval(tick, 250); };
-  const move = (k) => { now = { n: "cook", a: { id, at, step: k } }; history.replaceState(now, ""); render(); };
-  return { cls: "cook", body: [back(r.name), h("div", { class: "progress" }, h("i", { style: `width:${(step + 1) / r.steps.length * 100}%` })), h("div", { class: "scroll" }, h("p", { class: "lead" }, `${step + 1} / ${r.steps.length}단계 · 1인분 기준`), h("h1", {}, s), chips(r, s), times(s).length > 0 && h("div", { class: "pills" }, times(s).map((t) => btn("pill timer", () => run(t.sec), icon("clock"), `${t.label} 재기`))), clock, pal),
-    h("footer", { class: "foot line" }, step > 0 && btn("ghost", () => move(step - 1), "이전"), act("step", "primary", () => { if (!end) return move(step + 1); if (at != null && result.menu[at] === r) { S.cooked[at] = true; toast(`${r.name}, 해 먹은 끼니로 표시했습니다.`); } history.back(); }, end ? "다 만들었어요" : "다음"))] };
+// 모든 단계를 한 화면에 이어 놓고 스크롤로 내려 본다.
+function viewCook({ id, at }) {
+  const r = recipe(id), done = () => { if (at != null && result.menu[at] === r) { S.cooked[at] = true; toast(`${r.name}, 해 먹은 끼니로 표시했습니다.`); } history.back(); };
+  return { cls: "cook", body: [back(r.name), h("div", { class: "scroll" }, h("p", { class: "lead" }, `모두 ${r.steps.length}단계 · 1인분 기준`),
+    h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s))))),
+    h("div", { class: "pal" }, scrap("ssalnyang-6", "plaid")), act("cook-done", "primary", done, "다 만들었어요"))] };
 }
 
 /* ---------- 5. 장보기 ---------- */
