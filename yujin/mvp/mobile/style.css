@@ -156,4 +156,5 @@ mark { color:var(--ink); padding:0 4px; margin:0 -2px; border-radius:6px 10px 5p
 .wins { display:flex; gap:10px; margin:0 0 12px; } .win { flex:1; margin:0; padding:10px 14px; background:#ffc3ad var(--grid); border:var(--edge); box-shadow:var(--lift); border-radius:18px 22px 17px 24px / 22px 17px 24px 18px; } .win.mint { background-color:var(--mint); } .win small, .win b { display:block; } .win b { font-family:var(--hand); font-size:25px; line-height:1.15; } .win span { font-size:15px; }
 #saved-card strong { font-size:21px; } #saved-card mark { display:table; font-size:36px; line-height:1.2; letter-spacing:-.5px; } #month strong { font-size:32px; }
 @media (max-width:350px) { .banner .sv mark { font-size:31px; } .banner .scrap { width:80px; height:80px; } .save { left:64px; font-size:13px; padding:3px 8px; } .versus { font-size:14px; } .win { padding:9px 10px; } .win b { font-size:21px; } #saved-card mark { font-size:29px; } #month strong { font-size:26px; } }
-
+/* 저장한 설정 */
+#usual .menu { background:var(--card); padding:12px 16px; } #usual .menu b, .keep b { overflow-wrap:anywhere; } .keep { margin-top:18px; } .keep small { display:block; color:var(--soft); font-weight:400; } .welcome .two { gap:4px; }
