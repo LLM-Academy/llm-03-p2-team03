@@ -11837,22 +11837,26 @@
    {
     "week": "1주",
     "meals": 5,
-    "spent": 24500
+    "spent": 24500,
+    "recipes": ["R01", "R04", "R08", "R09", "R13"]
    },
    {
     "week": "2주",
     "meals": 4,
-    "spent": 26000
+    "spent": 26000,
+    "recipes": ["R02", "R05", "R11", "R22"]
    },
    {
     "week": "3주",
     "meals": 5,
-    "spent": 23500
+    "spent": 23500,
+    "recipes": ["R03", "R07", "R10", "R12", "R15"]
    },
    {
     "week": "4주",
     "meals": 4,
-    "spent": 24000
+    "spent": 24000,
+    "recipes": ["R06", "R14", "R20", "R24"]
    }
   ]
  }

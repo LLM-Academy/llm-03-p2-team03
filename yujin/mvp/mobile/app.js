@@ -42,16 +42,30 @@ const safety = () => h("p", { class: "hint" }, "알레르기가 있으면 재료
 const about = (...lines) => h("details", { class: "about" }, h("summary", {}, "참고"), lines.flat(9).filter(Boolean).map((t) => typeof t === "string" ? h("p", { class: "hint" }, t) : t));
 function toast(t) { toastBox.textContent = t; toastBox.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastBox.hidden = true; }, 4200); }
 
+/* ---------- 움직임: 들어가면 오른쪽에서, 돌아오면 왼쪽에서, 탭은 아래에서 올라온다. 모양과 시간은 style.css의 '움직임'에 있다 ---------- */
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches, EASE = "cubic-bezier(.05,.7,.1,1)";
+let way = "";
+// 방금 켠 것만 톡 튄다. 화면을 다시 그려도 다른 칸은 움직이지 않는다.
+const pop = (el) => { if (el && el.getAttribute("aria-pressed") === "true") el.classList.add("pop"); };
+const hit = (i) => app.querySelectorAll("[data-recipe], [data-cost]")[i]?.classList.add("hit");
+// 큰 금액은 0부터 올라가고, 끝나면 원래 글자로 되돌린다.
+function countUp(el) {
+  const end = el.textContent, n = Number(end.replace(/\D/g, "")), t0 = performance.now(); if (!n || calm() || document.hidden) return;
+  const tick = (t) => { if (!el.isConnected) return; const p = Math.min(1, Math.max(0, t - t0) / 700); el.textContent = p < 1 ? won(n * (1 - (1 - p) ** 3)) : end; if (p < 1) requestAnimationFrame(tick); };
+  tick(t0);
+}
+
 /* ---------- 화면 옮기기: 휴대폰의 뒤로 가기 단추도 앱 안에서 움직인다 ---------- */
-const TABS = ["recipes", "home", "shop", "journal"];
+const TABS = ["home", "shop", "recipes", "journal"], TAB = { home: ["calendar", "이번 식단"], shop: ["spark", "부전시장 장보기"], recipes: ["chef", "레시피"], journal: ["clip", "기록"] };
 function go(n, a, replace) {
+  way = n === "building" ? "" : TABS.includes(n) && (now.n === "building" || TABS.includes(now.n)) ? "in-tab" : "in-push";
   now = { n, a }; closeSheet(); toastBox.hidden = true;
   history[replace || (TABS.includes(n) && TABS.includes(history.state && history.state.n)) ? "replaceState" : "pushState"](now, "");
   render();
 }
 window.addEventListener("popstate", (e) => {
   if (!sheet.hidden) { closeSheet(); history.pushState(now, ""); return; }
-  now = e.state || { n: "welcome" };
+  now = e.state || { n: "welcome" }; way = "in-back";
   if (!result && !["welcome", "ask", "usual"].includes(now.n)) { now = { n: "welcome" }; history.replaceState(now, ""); }
   if (now.n === "building") { now = { n: "ask", a: asking().at(-1) }; history.replaceState(now, ""); }
   render();
@@ -59,25 +73,35 @@ window.addEventListener("popstate", (e) => {
 function render(keep) {
   // 첫 화면에서 새로 고르다가 그만두고 돌아오면, 보던 식단의 조건을 되살린다.
   if (planned && !["welcome", "ask", "usual", "fix"].includes(now.n)) S = planned;
-  const y = app.scrollTop; $("#cheer")?.remove();
+  const y = app.scrollTop, from = app.querySelector(".progress i")?.style.width, how = keep === true ? "" : way; way = ""; $("#cheer")?.remove();
   if (leaveView) { leaveView(); leaveView = null; }
   const v = VIEWS[now.n](now.a);
-  app.className = v.cls || ""; $("#phone").classList.toggle("hello", now.n === "welcome"); app.replaceChildren(...[v.body].flat(9).filter(Boolean));
+  app.className = [v.cls, how].filter(Boolean).join(" "); $("#phone").classList.toggle("hello", now.n === "welcome"); app.replaceChildren(...[v.body].flat(9).filter(Boolean));
   const tab = TABS.includes(now.n); tabs.hidden = !tab; if (tab) drawTabs();
   app.scrollTop = keep === true ? y : 0; if (keep !== true) app.focus({ preventScroll: true });
+  const line = app.querySelector(".progress i"); if (how && from && line && !calm()) line.animate([{ width: from }, { width: line.style.width }], { duration: 300, easing: EASE });
+  if (how && how !== "in-back") app.querySelectorAll("[data-up]").forEach(countUp);
 }
 const again = () => render(true);
+// 단추는 한 번만 만들고, 노란 동그라미가 고른 자리로 미끄러진다.
 function drawTabs() {
-  const t = (n, i, label) => { const b = btn("tab", () => go(n), icon(i)); b.id = "tab-" + n; b.setAttribute("aria-label", label); b.title = label; if (now.n === n) b.setAttribute("aria-current", "page"); return b; };
-  tabs.replaceChildren(t("recipes", "chef", "레시피"), t("home", "calendar", "식단"), t("shop", "spark", "장보기"), t("journal", "clip", "기록"));
+  if (!tabs.childElementCount) tabs.append(h("i", { class: "tab-dot", "aria-hidden": "true" }), ...TABS.map((n) => { const [i, label] = TAB[n], b = act("tab-" + n, "tab", () => go(n), icon(i)); b.setAttribute("aria-label", label); b.title = label; return b; }));
+  tabs.style.setProperty("--at", TABS.indexOf(now.n));
+  for (const b of tabs.querySelectorAll(".tab")) if (b.id === "tab-" + now.n) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
 }
 let sheetFrom = null;
 function openSheet(title, ...kids) {
   sheetFrom = document.activeElement; toastBox.hidden = true;
   sheet.replaceChildren(h("div", { class: "sheet-back", onclick: closeSheet }), h("section", { class: "sheet-box", role: "dialog", "aria-modal": "true", "aria-label": title }, h("div", { class: "sheet-head" }, h("h2", {}, title), h("button", { type: "button", class: "round", "aria-label": "닫기", onclick: closeSheet }, icon("close"))), ...kids));
-  sheet.hidden = false; app.inert = true; tabs.inert = true; sheet.querySelector(".round").focus();
+  sheet.hidden = false; app.inert = true; tabs.inert = true; sheet.querySelector(".round").focus({ preventScroll: true });
 }
-function closeSheet() { if (sheet.hidden) return; sheet.hidden = true; sheet.replaceChildren(); app.inert = false; tabs.inert = false; if (sheetFrom && sheetFrom.isConnected) sheetFrom.focus(); }
+// 창은 바로 닫고, 내려가는 모습만 껍데기로 잠깐 남긴다.
+function sheetGone() {
+  const y = sheet.querySelector(".sheet-box").scrollTop, g = h("div", { class: "sheet-gone", "aria-hidden": "true" }, [...sheet.childNodes]), end = () => g.remove();
+  g.inert = true; g.querySelectorAll("[id]").forEach((e) => e.removeAttribute("id")); sheet.after(g); g.querySelector(".sheet-box").scrollTop = y;
+  g.querySelector(".sheet-box").addEventListener("animationend", end); setTimeout(end, 400);
+}
+function closeSheet() { if (sheet.hidden) return; if (!calm()) sheetGone(); sheet.hidden = true; sheet.replaceChildren(); app.inert = false; tabs.inert = false; if (sheetFrom && sheetFrom.isConnected) sheetFrom.focus(); }
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
 /* ---------- 저장한 설정: 거의 안 바뀌는 답만 이 기기에 둔다. 사용자가 고를 때만 저장한다 ---------- */
@@ -124,7 +148,7 @@ function viewUsual() {
 /* ---------- 1. 질문 ---------- */
 const mark = () => h("span", { class: "check" }, icon("check"));
 // 여럿 가운데 고르는 칸. on이면 진한 초록으로 바뀐다.
-const pick = (cls, on, fn, ...kids) => { const b = btn("pick " + cls, () => { fn(); again(); }, ...kids); b.setAttribute("aria-pressed", String(!!on)); return b; };
+const pick = (cls, on, fn, ...kids) => { const b = btn("pick " + cls, () => { const at = [...app.querySelectorAll(".pick")].indexOf(b); fn(); again(); pop(app.querySelectorAll(".pick")[at]); }, ...kids); b.setAttribute("aria-pressed", String(!!on)); return b; };
 function stepper(label, note, key, min, max, big) {
   const v = S[key], b = (d, i, name) => { const x = h("button", { type: "button", class: "round" + (d > 0 ? " dark" : ""), "aria-label": `${label} ${name}`, disabled: v + d < min || v + d > max, onclick: () => { S[key] = v + d; again(); const again2 = app.querySelector(`[aria-label="${label} ${name}"]`); if (again2 && !again2.disabled) again2.focus(); } }, icon(i)); return x; };
   return h("div", { class: "stepper" + (big ? " big" : "") }, h("div", { class: "grow" }, h("b", {}, label), note && h("small", {}, note)), b(-1, "minus", "줄이기"), h("output", { "aria-label": `${label} 수` }, v), b(1, "plus", "늘리기"));
@@ -150,7 +174,7 @@ const findFood = (q) => { const w = plain(q); return w ? D.ingredients.filter((i
 // 목록에 적지 않은 재료도 마지막 칸에 모두 나오게 한다.
 const shelves = (list, all, last) => { const put = new Set(list.flatMap((x) => x[1])), rest = all.filter((id) => !put.has(id)); return [...list.map(([n, ids]) => [n, ids.filter((id) => all.includes(id))]), ...(rest.length ? [[last, rest]] : [])]; };
 // 누를 때 화면을 다시 그리지 않아, 펼친 칸과 보던 자리가 그대로 남는다.
-const stock = (key, ids, name, after = () => {}) => h("div", { class: "pills" }, ids.map((id) => { const b = btn("pill", () => { S[key] = toggle(S[key], id); b.setAttribute("aria-pressed", String(S[key].includes(id))); after(id); }, name(id)); b.dataset[key] = id; b.setAttribute("aria-pressed", String(S[key].includes(id))); return b; }));
+const stock = (key, ids, name, after = () => {}) => h("div", { class: "pills" }, ids.map((id) => { const b = btn("pill", () => { S[key] = toggle(S[key], id); b.setAttribute("aria-pressed", String(S[key].includes(id))); pop(b); after(id); }, name(id)); b.dataset[key] = id; b.setAttribute("aria-pressed", String(S[key].includes(id))); return b; }));
 
 const ASK = [
   { q: "누가 먹나요?", ok: () => true, body: () => [
@@ -334,8 +358,7 @@ function viewBuilding() {
 const slotDay = (s) => s.off === 0 ? "오늘" : `${DAYS[s.d]}요일`, slotName = (i) => `${slotDay(S.slots[i])} ${TIMES[S.slots[i].m]}`, md = (s) => `${s.date.getMonth() + 1}월 ${s.date.getDate()}일`;
 const savings = () => Planner.savings(S.base, mains(), people(), S.finished && S.paid != null ? S.paid : result.total);
 // 아낀 금액은 형광펜으로 칠해 가장 크게 보인다. 더 든 때도 똑같은 크기로 알린다.
-const savedText = (v) => { const n = h("mark", { class: v < 0 ? "over" : "" }, won(Math.abs(v))); return v > 0 ? [n, S.finished ? " 더 아꼈어요" : " 아껴요"] : v < 0 ? (S.finished ? ["이번에는 ", n, " 더 들었어요"] : [n, " 더 들어요"]) : ["금액이 같아요"]; };
-const versus = (v) => h("p", { class: "versus" }, h("s", {}, `배달 ${won(v.delivery)}`), h("span", { "aria-hidden": "true" }, "→"), h("b", {}, "장보기 ", h("span", { id: "total" }, won(v.cost))));
+const savedText = (v) => { const n = h("mark", { class: v < 0 ? "over" : "", "data-up": "" }, won(Math.abs(v))); return v > 0 ? [n, S.finished ? " 더 아꼈어요" : " 아껴요"] : v < 0 ? (S.finished ? ["이번에는 ", n, " 더 들었어요"] : [n, " 더 들어요"]) : ["금액이 같아요"]; };
 const saveTag = (cost, i) => { if (isSweet(result.menu[i])) return null; const v = Math.round(S.base * people() - cost); return h("span", { class: "save" + (v < 0 ? " over" : ""), "data-save": v }, v < 0 ? `배달보다 ${won(-v)} 더` : `배달보다 ${won(v)} ↓`); };
 const header = (title, emo, side) => h("header", { class: "top" }, h("h1", { class: "grow" }, title, emo && h("span", { "aria-hidden": "true" }, emo)), side);
 const unknown = () => result.unknown.length > 0 && h("p", { class: "card alert", role: "alert" }, `"${result.unknown.join(", ")}" 항목은 재료표에 없는 말이라 걸러 내지 못했습니다. 재료를 직접 확인하세요.`);
@@ -352,7 +375,7 @@ function viewHome() {
   if (!result.menu.length) return { body: empty() };
   const sv = savings(), { costs } = Planner.mealCosts(result.menu, result.items, people()), trio = [...new Set([...result.menu, ...D.recipes])].slice(0, 3);
   return { body: [header("이번 식단", scrap("ssalnyang-6"), h("button", { type: "button", class: "round", id: "to-first", "aria-label": "첫 화면으로", onclick: () => go("welcome") }, icon("home"))), unknown(),
-    h("section", { class: "banner" }, h("div", { class: "sv", "data-saved": sv.saved }, h("small", {}, `${planText()}, 배달(1인 ${won(S.base)})보다`), h("h2", {}, savedText(sv.saved)), versus(sv)), act("go-shop", "primary", () => go("shop"), "장보러 가기"), scrap("jangjji-main"), h("div", { class: "trio", "aria-hidden": "true" }, trio.map((m) => plate(m)), h("i", {}, icon("cutlery")))),
+    h("section", { class: "banner" }, h("div", { class: "sv", "data-saved": sv.saved }, h("h2", {}, savedText(sv.saved))), act("go-shop", "primary", () => go("shop"), "장보러 가기"), scrap("jangjji-main"), h("div", { class: "trio", "aria-hidden": "true" }, trio.map((m) => plate(m)), h("i", {}, icon("cutlery")))),
     mains() < S.asked && h("p", { class: "card alert" }, `이 조건과 예산으로는 ${S.asked}끼 중 ${mains()}끼까지 됩니다.`),
     [...new Set(S.dropped)].map((t) => h("p", { class: "card alert", "data-dropped": "" }, t)),
     h("div", { class: "cap" }, h("h2", {}, [...new Set(S.slots.map((s) => s.m))].sort().map((m) => TIMES[m]).join(" · ")), act("see-all", "seeall", () => go("plan"), "전체 보기")),
@@ -365,7 +388,7 @@ function mealSheet(i) {
   openSheet(m.name, h("p", { class: "hint" }, `${slotName(i)} · ${m.minutes}분 · 이 끼니 몫 ${won(cost)}(추정)`),
     menuItem("cook", "play", "요리 시작", `${m.steps.length}단계`, () => go("cook", { id: m.recipe_id, at: i })),
     !S.finished && menuItem("meal-swap", "swap", "다른 메뉴로 바꾸기", "", () => { closeSheet(); swapMeal(i); }),
-    menuItem("meal-done", "check", S.cooked[i] ? "먹은 표시 지우기" : "해 먹었어요", "", () => { S.cooked[i] = !S.cooked[i]; closeSheet(); again(); }));
+    menuItem("meal-done", "check", S.cooked[i] ? "먹은 표시 지우기" : "해 먹었어요", "", () => { S.cooked[i] = !S.cooked[i]; closeSheet(); again(); hit(i); }));
 }
 // 두 끼니의 자리만 맞바꾼다. 해 먹은 표시는 메뉴를 따라간다. 재료는 한꺼번에 사므로 장보기 목록과 총액은 그대로다.
 function trade(a, b) {
@@ -419,34 +442,40 @@ function slider(box) {
   box.addEventListener("scroll", draw); new ResizeObserver(draw).observe(box);
   return [box, rail];
 }
+// 월 리포트. 한 달치는 예시 기록이고, 지금 식단의 값은 칸마다 맨 아래에 따로 적는다.
 function viewJournal() {
-  if (!result.menu.length) return { body: empty() };
-  const all = result.menu.map(nutri), add = (l, k) => l.reduce((s, n) => s + n[k], 0), ate = all.filter((_, i) => S.cooked[i]), total = add(all, "kcal"), eaten = add(ate, "kcal"), sv = savings();
-  const bar = (cls, n, v) => h("div", { class: "meter " + cls }, h("span", { class: "grow" }, n), h("b", {}, `${v.toLocaleString("ko-KR")} kcal`));
-  const g = (k, l, f, c, e) => { const sum = add(all, k), part = sum * f / (add(all, "protein") * 4 + add(all, "carbs") * 4 + add(all, "fat") * 9); return h("div", { class: "gauge" }, h("div", { class: "line" }, h("b", { class: "grow" }, `${add(ate, k)}/${sum}`, h("sup", {}, "g")), ring(part, c, e)), h("small", {}, l, h("br"), `열량의 ${Math.round(part * 100)}%`)); };
-  const from = Math.max(0, Math.min(nextMeal() < 0 ? 0 : nextMeal(), result.menu.length - 3)), short = (i) => `${S.slots[i].off ? DAYS[S.slots[i].d] : "오늘"} ${TIMES[S.slots[i].m]}`;
-  return { body: [header("기록", scrap("pyogo-main")), h("section", { class: "panel journal", id: "kcal" }, h("div", { class: "line" }, sticker("tomato"), h("div", { class: "grow" }, h("h2", {}, "열량"), h("small", {}, `${planText()}, 1인분 추정`)), h("button", { type: "button", class: "round soft", "aria-label": "전체 식단 보기", onclick: () => go("plan") }, icon("month"))),
-      bar("w1", "전체", total), bar("w2", "남은 열량", total - eaten), bar("w3 hatch", "먹은 열량", eaten),
-      slider(h("div", { class: "gauges scroller", tabindex: 0, role: "group", "aria-label": "영양소" }, g("carbs", "탄수화물", 4, "#ffa912", "🍚"), g("protein", "단백질", 4, "#ff7a2a", "🍳"), g("fat", "지방", 9, "#a08bf0", "🥜")))),
-    h("div", { class: "grid2" }, result.menu.slice(from, from + 3).map((m, k) => h("article", { class: `tilecard ${["lav", "sun", "mint"][k]} tone` }, h("div", { class: "line" }, plate(m), h("span", {}, `${nutri(m).kcal} kcal`)), h("div", { class: "line" }, h("b", { class: "grow" }, short(from + k)), plus(`${slotName(from + k)} ${m.name} 더 보기`, () => mealSheet(from + k))))),
-      h("article", { class: "tilecard tone peach", "data-saved": sv.saved }, h("div", { class: "line" }, h("span", { class: "plate emo", "aria-hidden": "true" }, "💰"), h("span", {}, won(Math.abs(sv.saved)))), h("div", { class: "line" }, h("b", { class: "grow" }, sv.saved < 0 ? "더 든 돈" : S.finished ? "아낀 돈" : "아낄 돈"), h("button", { type: "button", class: "round plus", id: "saved", "aria-label": "아낀 금액 보기", onclick: () => go("saved") }, icon("plus"))))),
-    about(kcalNote(), basis())] };
+  const ex = D.monthly_example, m = Planner.monthly(S.base, ex.people, ex.weeks), ate = ex.weeks.map((w) => w.recipes.map((id) => nutri(recipe(id)))), all = ate.flat(), add = (l, k) => l.reduce((s, n) => s + n[k], 0), each = (l, k) => Math.round(add(l, k) / l.length);
+  const chart = (cls, label, vals, text) => { const max = Math.max(...vals, 1); return [h("p", { class: "lbl" }, label), h("ol", { class: "weeks " + cls }, vals.map((v, i) => h("li", {}, h("b", {}, text(v)), h("i", { style: `height:${v / max * 96}px` }), h("span", {}, ex.weeks[i].week))))]; };
+  const g = (k, l, f, c, e) => { const share = add(all, k) * f / (add(all, "protein") * 4 + add(all, "carbs") * 4 + add(all, "fat") * 9); return h("div", { class: "gauge" }, h("div", { class: "line" }, h("b", { class: "grow" }, each(all, k), h("sup", {}, "g")), ring(share, c, e)), h("small", {}, l, h("br"), `열량의 ${Math.round(share * 100)}%`)); };
+  const meter = (cls, n, v) => h("div", { class: "meter fill " + cls }, h("i", { style: `width:${v / Math.max(m.delivery, m.cost, 1) * 100}%` }), h("span", { class: "grow" }, n), h("b", {}, won(v)));
+  const mine = (id, label, text, to) => act(id, "mine", () => go(to), h("span", { class: "grow" }, h("small", {}, label), h("b", {}, text)), icon("next"));
+  const on = result.menu.length > 0, sv = savings(), now3 = result.menu.map(nutri), eaten = add(now3.filter((_, i) => S.cooked[i]), "kcal"), kcal = (v) => `${v.toLocaleString("ko-KR")} kcal`;
+  return { body: [header("월 리포트", scrap("pyogo-main")), h("p", { class: "card alert", id: "example" }, `${ex.label}. 이번 식단은 칸마다 맨 아래에 따로 적었습니다.`),
+    h("section", { class: "panel journal", id: "kcal" }, h("div", { class: "line" }, sticker("tomato"), h("div", { class: "grow" }, h("h2", {}, "열량"), h("small", {}, `이번 달 ${all.length}끼, 1인분 추정`))),
+      h("strong", { class: "big" }, h("small", {}, "한 끼 평균"), kcal(each(all, "kcal"))), chart("sunny", "주마다 한 끼 평균 (kcal)", ate.map((l) => each(l, "kcal")), String), h("p", { class: "lbl" }, "한 끼 평균 영양소"),
+      slider(h("div", { class: "gauges scroller", tabindex: 0, role: "group", "aria-label": "영양소" }, g("carbs", "탄수화물", 4, "#ffa912", "🍚"), g("protein", "단백질", 4, "#ff7a2a", "🍳"), g("fat", "지방", 9, "#a08bf0", "🥜"))),
+      on && mine("eaten", "이번 식단에서 먹은 열량", `${eaten.toLocaleString("ko-KR")} / ${kcal(add(now3, "kcal"))}`, "plan")),
+    h("section", { class: "panel journal", id: "month", "data-saved": m.saved }, h("div", { class: "line" }, scrap("jangjji-5"), h("div", { class: "grow" }, h("h2", {}, "가계부"), h("small", {}, `이번 달 ${m.meals}끼 장보기`))),
+      h("strong", { class: "big" }, h("small", {}, "배달보다"), h("mark", { class: m.saved < 0 ? "over" : "", "data-up": "" }, won(Math.abs(m.saved))), m.saved < 0 ? " 더 들었어요" : " 아꼈어요"),
+      meter("deliv", "배달했다면", m.delivery), meter("market", "장보기로 쓴 돈", m.cost), chart("minty", "주마다 장보기로 쓴 돈 (원)", m.weeks.map((w) => w.cost), (v) => v.toLocaleString("ko-KR")),
+      on && mine("saved", S.finished ? "이번 장보기로 쓴 돈" : "이번 예상 장보기", `${won(sv.cost)}, ${sv.saved < 0 ? `${won(-sv.saved)} 더 ${S.finished ? "들었어요" : "들어요"}` : `${won(sv.saved)} ${S.finished ? "아꼈어요" : "아껴요"}`}`, "saved")),
+    about(`배달 한 끼 ${won(S.base)} × ${m.meals}끼 − 장보기 ${won(m.cost)}. ${ex.people}인 기준이며 쌀과 양념값은 빠져 있습니다.`, kcalNote(), on && priceNote())] };
 }
 function swapMeal(at) {
   const before = result.menu[at].name, r = Planner.swap(book(), cond(), result.menu.map((m) => m.recipe_id), at);
   if (!r) return toast("예산 안에서 바꿀 수 있는 다른 메뉴가 없습니다.");
   result = { ...r, unknown: result.unknown }; delete S.cooked[at];
-  toast(`${before}에서 ${ro(r.menu[at].name)} 바꿨습니다. 총액은 ${won(r.total)}입니다.`); again();
+  toast(`${before}에서 ${ro(r.menu[at].name)} 바꿨습니다. 총액은 ${won(r.total)}입니다.`); again(); hit(at);
 }
 function viewSaved() {
   const r = savings(), max = Math.max(r.delivery, r.cost) || 1, meter = (cls, n, v) => h("div", { class: "meter fill " + cls }, h("i", { style: `width:${Math.abs(v) / max * 100}%` }), h("span", { class: "grow" }, n), h("b", {}, won(Math.abs(v))));
-  const ate = Object.values(S.cooked).filter(Boolean).length, got = result.items.filter((i) => i.had > 0 && i.packs === 0).length, chart = h("button", { type: "button", class: "round soft", "aria-label": "월 리포트 예시 보기", onclick: () => go("report") }, icon("chart"));
+  const ate = Object.values(S.cooked).filter(Boolean).length, got = result.items.filter((i) => i.had > 0 && i.packs === 0).length, chart = h("button", { type: "button", class: "round soft", "aria-label": "월 리포트 예시 보기", onclick: () => go("journal") }, icon("chart"));
   return { body: [back("아낀 금액"), h("div", { class: "panel" }, h("div", { class: "line", id: "saved-card", "data-saved": r.saved }, scrap(r.saved < 0 ? "pyogo-3" : "jangjji-6"), h("div", { class: "grow" }, h("small", {}, r.saved > 0 ? `배달했을 때보다 ${Math.round(r.saved / r.delivery * 100)}% 적게` : "배달했을 때보다"), h("strong", {}, savedText(r.saved))), chart),
       meter("deliv", `배달 ${mains()}끼`, r.delivery), meter("market", S.finished ? "시장 장보기" : "예상 장보기", r.cost), meter("hatch", r.saved < 0 ? "더 든 돈" : "아낀 돈", r.saved),
       h("div", { class: "gauges" }, gauge(ate / result.menu.length, `${ate}/${result.menu.length}`, "해 먹은 메뉴", "#ffb300"), gauge(got / (result.items.length || 1), `${got}/${result.items.length}`, "산 재료", "#ff7a2f"), gauge(r.cost / result.budget, `${Math.round(r.cost / result.budget * 100)}%`, "예산에서 쓴 몫", "#8f7bf2")),
       about(`배달 한 끼 ${won(S.base)} × ${mains()}끼 × ${people()}인분.${mains() < result.menu.length ? " 디저트는 배달 끼니에서 뺐습니다." : ""} 집에 있던 ${S.have.length ? "재료와 " : ""}쌀과 양념값은 빠져 있습니다.`)),
     numberCard("paid", S.finished && "실제로 낸 돈", S.paid, 0, (v) => { S.paid = v; }),
-    numberCard("base", "평소 배달 한 끼 금액", S.base, 1000, (v) => { S.base = v; }), martCard(), act("report", "ghost wide", () => go("report"), icon("chart"), "월 리포트 예시 보기")] };
+    numberCard("base", "평소 배달 한 끼 금액", S.base, 1000, (v) => { S.base = v; }), martCard(), act("report", "ghost wide", () => go("journal"), icon("chart"), "월 리포트 예시 보기")] };
 }
 const numberCard = (id, label, value, min, set) => label && h("form", { class: "card", onsubmit: (e) => { e.preventDefault(); const el = document.getElementById(id); if (el.value === "" || !(+el.value >= min)) return; set(+el.value); again(); toast("다시 계산했습니다."); } }, h("label", { for: id, class: "lbl" }, label), h("div", { class: "line" }, h("input", { id, class: "field", type: "number", inputmode: "numeric", min, value, required: true }), h("button", { type: "submit", class: "ghost" }, "고치기")));
 const back = (title) => h("header", { class: "bar" }, h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), h("h1", {}, title), h("small", {}));
@@ -454,14 +483,9 @@ function martCard() {
   const m = Planner.compareMart(result.items, D), gap = m.mart - m.market; if (!m.names.length) return null;
   return h("div", { class: "card tone lav", id: "mart", "data-gap": gap }, h("b", {}, gap > 0 ? `대형마트보다 ${won(gap)} 쌉니다` : gap < 0 ? `대형마트가 ${won(-gap)} 쌉니다` : "대형마트와 값이 같습니다"), h("p", {}, `${m.names.join(", ")}: 시장 ${won(m.market)}, 대형유통 ${won(m.mart)}`), about(`시장 값은 aT 부전시장이나 KAMIS 부산 전통시장, 대형유통 값은 부산의 ${day(D.meta.price_date)} 조사값입니다.${m.missing.length ? ` 대형유통 값이 없는 ${josa(m.missing.join(", "), "은", "는")} 뺐습니다.` : ""}`));
 }
-function viewReport() {
-  const ex = D.monthly_example, m = Planner.monthly(S.base, ex.people, ex.weeks), max = Math.max(...m.weeks.map((w) => w.saved), 1);
-  return { body: [back("월 리포트"), h("p", { class: "card alert", id: "example" }, `${ex.label}. 이번에 장본 금액은 들어 있지 않습니다.`), h("div", { class: "promo", id: "month", "data-saved": m.saved }, scrap("jangjji-5"), h("span", {}, "이번 달은 총"), h("strong", {}, h("mark", { class: m.saved < 0 ? "over" : "" }, won(Math.abs(m.saved))), m.saved < 0 ? " 더 들었어요" : " 아꼈어요")),
-    h("div", { class: "card" }, h("ol", { class: "weeks" }, m.weeks.map((w) => h("li", {}, h("b", {}, (w.saved < 0 ? "-" : "") + won(Math.abs(w.saved))), h("i", { style: `height:${Math.max(0, w.saved) / max * 130}px` }), h("span", {}, w.week)))), about(`배달 한 끼 ${won(S.base)} × ${m.meals}끼 − 장보기 ${won(m.cost)}. ${ex.people}인 기준입니다.`))] };
-}
 
 /* ---------- 4. 레시피 ---------- */
-function heart(r) { const on = favs.includes(r.recipe_id), b = h("button", { type: "button", class: "round fav", "aria-pressed": String(on), "aria-label": `${r.name} 즐겨찾기`, onclick: () => { favs = toggle(favs, r.recipe_id); try { localStorage.setItem("mwohae-favs", JSON.stringify(favs)); } catch { /* 저장이 막힌 브라우저에서는 이번에만 기억한다 */ } b.setAttribute("aria-pressed", String(favs.includes(r.recipe_id))); } }, icon("heart")); return b; }
+function heart(r) { const on = favs.includes(r.recipe_id), b = h("button", { type: "button", class: "round fav", "aria-pressed": String(on), "aria-label": `${r.name} 즐겨찾기`, onclick: () => { favs = toggle(favs, r.recipe_id); try { localStorage.setItem("mwohae-favs", JSON.stringify(favs)); } catch { /* 저장이 막힌 브라우저에서는 이번에만 기억한다 */ } b.setAttribute("aria-pressed", String(favs.includes(r.recipe_id))); pop(b); } }, icon("heart")); return b; }
 let filter = "맞는 메뉴";
 const blockedWhy = (r) => { const w = Planner.blockReason(r, D, cond()); if (w) { const off = DISLIKE.find((d) => S.dislikes.includes(d.name) && r.ingredients.some((x) => d.ids.includes(x.ingredient_id))); return / 뺌$/.test(w) && off ? `${off.name} 뺌` : w; } return S.kcal && nutri(r).kcal > S.kcal ? `한 끼 ${S.kcal}kcal 넘음` : null; };
 // 화면에서 나누는 종류. 레시피의 style을 쓰되, 면과 빵, 밥은 이름으로 먼저 가른다. 앞에서부터 처음 맞는 종류에 넣는다.
@@ -533,7 +557,7 @@ function viewShop() {
   if (!result.menu.length) return { body: empty() };
   const got = (i) => i.had > 0 && i.packs === 0, done = result.items.filter(got).length, sv = savings(), mart = Planner.compareMart(result.items, D), gap = mart.mart - mart.market;
   const row = (i) => { const d = i.unused || i.changed ? 0 : Planner.drop(D, i.id), n = i.packs || i.had; return h("div", { class: "irow shop" + (got(i) ? " done" : ""), "data-item": i.id },
-    h("button", { type: "button", class: "tick", "aria-pressed": String(got(i)), "aria-label": `${i.name} 샀어요`, disabled: S.finished, onclick: () => { if (got(i)) delete S.bought[i.id]; else buy(i); recount(); again(); } }, icon("check")), ing(i.id),
+    h("button", { type: "button", class: "tick", "aria-pressed": String(got(i)), "aria-label": `${i.name} 샀어요`, disabled: S.finished, onclick: () => { if (got(i)) delete S.bought[i.id]; else buy(i); recount(); again(); pop(app.querySelector(`[data-item="${i.id}"] .tick`)); } }, icon("check")), ing(i.id),
     h("button", { type: "button", class: "grow name", "aria-label": `${i.name} 값이 다르거나 없을 때`, disabled: S.finished || got(i), onclick: () => itemSheet(i) }, h("b", {}, i.name), i.unused ? h("small", {}, "바뀐 식단에는 쓰지 않습니다") : h("small", {}, `${Math.round(i.needG)}g`), d > 0 && h("small", { class: "sale" }, h("em", {}, "내림"), h("s", {}, won(i.price + d)))),
     h("div", { class: "right" }, h("b", {}, won(got(i) ? i.paid : i.cost)), h("small", {}, `${i.pack}${n > 1 ? ` × ${n}` : ""}`)), !S.finished && !i.had && h("button", { type: "button", class: "round soft", "aria-label": `${i.name}, 집에 있어요`, "data-home": i.id, onclick: () => { atHome(i.id); again(); } }, icon("home"))); };
   const used = S.have.filter((id) => result.menu.some((r) => r.ingredients.some((x) => x.ingredient_id === id)));
@@ -574,12 +598,12 @@ function cheer() {
 
 const menuItem = (id, i, t, s, fn) => act(id, "menu", fn, icon(i), h("span", { class: "grow" }, h("b", {}, t), s && h("small", {}, s)), icon("next"));
 function addSheet() {
-  openSheet("더하기", menuItem("add-new", "plus", "새 식단 짜기", "지금 식단은 사라집니다", () => { if (savedSetup()) return go("usual"); S = { ...blank(), base: S.base, pantry: S.pantry }; go("ask", 0); }), menuItem("add-edit", "swap", "조건 고치기", "", editAll), menuItem("add-keep", "check", savedSetup() ? "저장한 설정을 이걸로 바꾸기" : "이 설정 저장하기", "알레르기, 부엌, 양념 등을 이 기기에만", () => { const done = saveSetup(); closeSheet(); toast(done ? "저장했습니다. 다음에는 불러오기만 하면 됩니다." : KEEP_FAIL); }), menuItem("add-report", "chart", "월 리포트 예시", "", () => go("report")));
+  openSheet("더하기", menuItem("add-new", "plus", "새 식단 짜기", "지금 식단은 사라집니다", () => { if (savedSetup()) return go("usual"); S = { ...blank(), base: S.base, pantry: S.pantry }; go("ask", 0); }), menuItem("add-edit", "swap", "조건 고치기", "", editAll), menuItem("add-keep", "check", savedSetup() ? "저장한 설정을 이걸로 바꾸기" : "이 설정 저장하기", "알레르기, 부엌, 양념 등을 이 기기에만", () => { const done = saveSetup(); closeSheet(); toast(done ? "저장했습니다. 다음에는 불러오기만 하면 됩니다." : KEEP_FAIL); }), menuItem("add-report", "chart", "월 리포트 예시", "", () => go("journal")));
 }
 
 // 컴퓨터에서 볼 때만 시안처럼 시계를 보인다. 휴대폰은 자기 시계가 있다.
 const clockTick = () => { const d = new Date(); $("#clock").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }; clockTick(); setInterval(clockTick, 10000);
-const VIEWS = { plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, report: viewReport, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
+const VIEWS = { plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
 const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
 Promise.all([load("../assets/sample.json"), load("./nutrition.json"), load("./extra.json")]).then(([d, n, x]) => {
   N = { ...n, foods: { ...x.foods, ...n.foods } }; const own = new Set(d.ingredients.map((i) => i.ingredient_id)), night = x.nights.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: r.fits || ["night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));
