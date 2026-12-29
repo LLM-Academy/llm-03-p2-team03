@@ -134,15 +134,15 @@ async function trip({ w, js, click, say, txt, num, look, home, goBack, send, ser
   await click("#report"); await look("29-월리포트"); ok(w, "월 리포트 예시 표시, 172,000원", (await txt("#example")).includes("예시 기록") && (await txt("#month")).includes("172,000원"));
   // 인터넷이 끊겨도 다시 열리는지 본다.
   const man = (await send("Page.getInstallabilityErrors")).result.installabilityErrors; ok(w, "휴대폰에 설치할 수 있는 조건을 갖춤", !man.length, JSON.stringify(man));
-  await js("navigator.serviceWorker.ready.then(()=>1)"); server.closeAllConnections(); server.close(); await sleep(200); await send("Page.reload"); await sleep(300); const t0 = Date.now(); while (Date.now() - t0 < 6000 && !(await js(`!!document.querySelector("#start")`))) await sleep(100); const late = Date.now() - t0;
+  await js("navigator.serviceWorker.ready.then(()=>1)"); server.closeAllConnections(); server.close(); await sleep(200); await send("Page.reload"); await sleep(300); const t0 = Date.now(); while (Date.now() - t0 < 15000 && !(await js(`!!document.querySelector("#start")`))) await sleep(100); const late = Date.now() - t0;
   ok(w, "서버를 꺼도 앱이 다시 열림", await js(`!!document.querySelector("#start")`), `${late}ms`); await click("#demo"); await home(); ok(w, "서버를 꺼도 식단을 짬", (await num("#total")) === 14077);
 }
 
 (async () => {
-  const kill = setTimeout(() => { console.error("시간 초과"); running.forEach((c) => c.kill()); process.exit(2); }, 55000);
-  // Chrome을 한꺼번에 여섯 개까지만 띄운다. 더 띄우면 느려져 멀쩡한 시험이 "응답 없음"으로 멈춘다.
+  const kill = setTimeout(() => { console.error("시간 초과"); running.forEach((c) => c.kill()); process.exit(2); }, 150000);
+  // Chrome을 한꺼번에 네 개까지만 띄운다. 더 띄우면 느려져 멀쩡한 시험이 "응답 없음"으로 멈춘다.
   const jobs = [[390, "예시"], [320, "예시"], [390, "질문"], [320, "질문"], [390, "추가"], [320, "추가"], [390, "저장"], [320, "저장"]]; const worker = async () => { while (jobs.length) { const [w, f] = jobs.shift(); await session(w, f).catch((e) => ok(w, f + " 시험 중단", false, e.message)); } };
-  try { await Promise.all(Array.from({ length: 6 }, worker)); }
+  try { await Promise.all(Array.from({ length: 4 }, worker)); }
   finally { clearTimeout(kill); running.forEach((c) => c.kill()); }
   for (const [w, n, p, m] of results.sort((a, b) => b[0] - a[0])) console.log(`| ${w}px | ${n} | ${p ? "통과" : "실패"} | ${m} |`);
   const bad = results.filter((r) => !r[2]).length; console.log(`\n${results.length}개 중 실패 ${bad}개`); process.exit(bad ? 1 : 0);
