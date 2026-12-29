@@ -78,7 +78,7 @@ function closeSheet() { if (sheet.hidden) return; sheet.hidden = true; sheet.rep
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
 /* ---------- 저장한 설정: 거의 안 바뀌는 답만 이 기기에 둔다. 사용자가 고를 때만 저장한다 ---------- */
-const KEEP = "mwohae-setup", USUAL = [9, 8, 10, 0, 5, 6, 11], WEEK = [1, 2, 3, 4, 7];
+const KEEP = "mwohae-setup", USUAL = [9, 8, 10, 0, 5, 6, 11], WEEK = [1, 2, 3, 7, 4];
 const KEPT = ["adults", "kids", "tools", "maxMinutes", "diet", "allergies", "noAllergy", "allergyText", "dislikes", "noDislike", "kcal", "base", "days", "meals", "budget"];
 // 양념은 없는 것을 적어 둔다. 나중에 양념 목록이 늘어도 새 양념은 처음처럼 켜져 있다.
 function saveSetup() {
@@ -151,17 +151,19 @@ const ASK = [
       pick("tile", S.noTheme, () => { S.noTheme = !S.noTheme; if (S.noTheme) S.themes = []; }, h("span", { class: "emo", "aria-hidden": "true" }, "😋"), mark(), h("b", {}, "아무거나 좋아요"))),
     about("고른 맛을 먼저 넣고, 모자라면 다른 메뉴로 채웁니다.", S.meals.includes(SWEET) && "디저트에는 이 맛을 적용하지 않습니다.")] },
   { q: "장보기 예산은 얼마인가요?", ok: () => true, body: () => {
-    let timer = 0; const each = h("b", {}), fit = h("b", { id: "budget-fit" }), amount = h("strong", { id: "budget-now" });
+    let timer = 0; const each = h("b", {}), fit = h("b", { id: "budget-fit" }), more = h("p", { class: "center hint", id: "budget-more" }), amount = h("strong", { id: "budget-now" });
     const draw = () => { amount.textContent = won(S.budget); each.textContent = won(S.budget / mealCount() / people()); };
-    // 끼니를 다 채워도 같은 메뉴가 겹치면 충분하다고 하지 않는다.
-    const test = () => { clearTimeout(timer); const kinds = S.days.flatMap(() => S.meals.map(kindOf)), r = Planner.plan({ ...D, recipes: menus() }, { meals: mealCount(), kinds, people: people(), budget: S.budget, tools: TOOL.map((t) => t[0]), pantry: S.pantry, have: S.have }); const again = new Set(r.menu).size < r.menu.length; fit.textContent = r.short ? "조금 모자랍니다" : again ? "같은 메뉴가 겹칩니다" : "충분합니다"; fit.className = r.short || again ? "warn" : ""; };
+    // 앞에서 고른 조건으로 실제 식단을 짜 보고 말한다. 다 채워도 같은 메뉴가 겹치면 충분하다고 하지 않는다.
+    const test = () => { clearTimeout(timer); const { r, asked, lost } = trial(), again = new Set(r.menu).size < r.menu.length, poor = r.short || lost.some((t) => t.startsWith("예산이"));
+      const none = !r.menu.length && !r.poolSize; fit.textContent = none ? "맞는 메뉴가 없습니다" : poor ? "조금 모자랍니다" : again ? "같은 메뉴가 겹칩니다" : "충분합니다"; fit.className = none || poor || again ? "warn" : "";
+      more.textContent = [...(none ? ["예산을 늘려도 짤 수 없습니다. 앞에서 고른 조건을 바꿔 보세요."] : lost), !none && !poor && again && r.poolSize < asked && `조건에 맞는 메뉴가 ${r.poolSize}개라 예산을 늘려도 겹칩니다.`].filter(Boolean).join(" "); };
     // 막대를 끄는 동안에도 잠깐 멈추면 다시 계산한다.
     const soon = () => { clearTimeout(timer); timer = setTimeout(() => { if (fit.isConnected) test(); }, 200); };
     draw(); test();
     return [h("div", { class: "card money" }, h("div", { class: "notes", "aria-hidden": "true" }, h("i", {}, "천원"), h("i", {}, "오천원"), h("i", {}, "만원")), amount, h("span", {}, `${askText()} 장보기`),
       h("input", { id: "budget", type: "range", min: 5000, max: 150000, step: 1000, value: S.budget, "aria-label": "장보기 예산", oninput: (e) => { S.budget = +e.target.value; draw(); soon(); }, onchange: test }), h("div", { class: "ends" }, h("small", {}, won(5000)), h("small", {}, won(150000)))),
-      h("div", { class: "two" }, h("p", { class: "card" }, each, h("small", {}, S.meals.includes(SWEET) ? "한 사람 한 번" : "한 사람 한 끼")), h("p", { class: "card" }, fit, h("small", {}, who()))),
-      about("조사값으로 계산하며, 고른 금액을 넘기지 않습니다. 쌀과 양념은 집에 있다고 보고 뺐습니다.")]; } },
+      h("div", { class: "two" }, h("p", { class: "card" }, each, h("small", {}, S.meals.includes(SWEET) ? "한 사람 한 번" : "한 사람 한 끼")), h("p", { class: "card" }, fit, h("small", {}, who()))), more,
+      about("앞에서 고른 조건으로 식단을 짜 보고 알려 드립니다.", "조사값으로 계산하며, 고른 금액을 넘기지 않습니다. 쌀과 양념은 집에 있다고 보고 뺐습니다.")]; } },
   { q: "부엌에 무엇이 있나요?", ok: () => S.tools.length, no: "하나 이상 고르세요", body: () => [
     h("div", { class: "kitchen" }, kitchen(), TOOL.map(([t, x, y, w, k]) => { const b = pick("tool", S.tools.includes(t), () => { S.tools = toggle(S.tools, t); }, h("span", {}, icon("check"), t)); b.style.cssText = `left:${x}%;top:${y}%;width:${w}%;height:${k}%`; return b; })),
     h("p", { class: "lbl" }, "요리 시간은 얼마나 되나요?"), h("div", { class: "pills", id: "minutes" }, [[20, "20분 이내"], [30, "30분 이내"], [999, "상관없음"]].map(([v, l]) => pick("pill", S.maxMinutes === v, () => { S.maxMinutes = v; }, l))),
@@ -193,11 +195,13 @@ const ASK = [
     pick("row", S.kcal > 0, () => { S.kcal = S.kcal || 600; }, h("span", { class: "emo" }, "⏱️"), h("b", { class: "grow" }, "네, 한 끼 열량을 정할게요"), mark()),
     S.kcal > 0 && h("div", { class: "card" }, h("p", { class: "hint" }, "한 끼에 최대"), h("div", { class: "pills" }, [450, 500, 600, 700].map((k) => pick("pill", S.kcal === k, () => { S.kcal = k; }, `${k}kcal`))), about(`메뉴 ${menus().length}개 중 ${menus().filter((r) => nutri(r).kcal <= S.kcal).length}개가 맞습니다.`, kcalNote()))] },
 ];
+// 묻는 순서. 예산(4)은 다른 답을 모두 알아야 충분한지 말할 수 있어 맨 끝에 묻는다.
+const ORDER = [...ASK.keys()].filter((i) => i !== 4).concat(4);
 // 질문마다 옆에 붙는 마스코트. ASK와 순서가 같다.
 const BUDDY = ["ssalnyang-1", "pyogo-2", "ssalnyang-6", "ssalnyang-5", "jangjji-2", "ssalnyang-4", "ssalnyang-3", "pyogo-1", "jangjji-3", "pyogo-3", "ssalnyang-2", "jangjji-4"];
 let drawNext = () => {};
 // 저장한 설정을 불러왔으면 매주 바뀌는 것만 묻는다.
-const asking = () => S.short ? WEEK : ASK.map((_, i) => i), editAll = () => { S.short = false; go("ask", 0); };
+const asking = () => S.short ? WEEK : ORDER, editAll = () => { S.short = false; go("ask", 0); };
 // one이면 저장한 설정에서 이 질문 하나만 고친다.
 function viewAsk(i, one) {
   if (!one && !asking().includes(i)) S.short = false;
@@ -210,10 +214,15 @@ function viewAsk(i, one) {
     h("div", { class: "scroll" }, h("div", { class: "qhead" }, h("h1", {}, a.q), scrap(BUDDY[i])), a.body(),
       !one && last && !S.short && [pick("row keep", S.keep, () => { S.keep = !S.keep; }, h("span", { class: "grow" }, h("b", {}, savedSetup() ? "저장한 설정을 이걸로 바꾸기" : "다음에도 이 설정 쓰기"), h("small", {}, "알레르기, 부엌, 양념 등을 이 기기에만 저장합니다")), mark())]), h("footer", { class: "foot" }, next, why)] };
 }
+// 저장한 것이 없거나 읽지 못하면 까닭과 저장하는 법을 알려 준다.
+function noSetup() {
+  let broken = false; try { broken = !!localStorage.getItem(KEEP); } catch {}
+  openSheet(broken ? "저장한 설정을 읽지 못했습니다" : "아직 저장한 설정이 없습니다", h("p", {}, broken ? "지금 앱과 맞지 않아 쓰지 않았습니다. 다시 골라 저장해 주세요." : "이 기기에서 한 번 저장하면 다음부터 불러올 수 있습니다."), h("p", {}, "마지막 질문에서 '다음에도 이 설정 쓰기'를 켜세요."), act("load-start", "primary", () => { S = blank(); go("ask", 0); }, "식단 짜러 가기"));
+}
 function viewWelcome() {
   const kept = savedSetup(), fresh = (cls, t) => act("start", cls, () => { S = blank(); go("ask", 0); }, t);
   return { cls: "welcome", body: [h("div", { class: "logo" }, h("img", { src: "./stickers/logo.jpg", alt: "뭐해먹장", width: 900, height: 900 })), h("div", { class: "crew" }, scrap("jangjji-1", "memo"), scrap("ssalnyang-main", "plaid"), scrap("pyogo-1", "dot")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
-    h("footer", { class: "foot" }, kept ? [act("load", "primary", () => go("usual"), "저장한 설정 불러오기"), h("div", { class: "two" }, fresh("text", "처음부터 고르기"), act("demo", "text", demo, "예시로 보기"))] : [fresh("primary", "식단 짜러 가기"), act("demo", "text", demo, "예시 조건으로 먼저 보기")])] };
+    h("footer", { class: "foot" }, kept ? [act("load", "primary", () => go("usual"), "저장한 설정 불러오기"), h("div", { class: "two" }, fresh("text", "처음부터 고르기"), act("demo", "text", demo, "예시로 보기"))] : [fresh("primary", "식단 짜러 가기"), h("div", { class: "two" }, act("load", "text", noSetup, "설정 불러오기"), act("demo", "text", demo, "예시로 보기"))])] };
 }
 function demo() { S = blank(); Object.assign(S, { days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"], noDislike: true, kcal: 0 }); build(); }
 
@@ -270,9 +279,15 @@ function makeSlots() {
   const t = new Date(); t.setHours(12, 0, 0, 0); const today = (t.getDay() + 6) % 7;
   S.slots = S.days.flatMap((d) => { const date = new Date(t); date.setDate(t.getDate() + (d - today + 7) % 7); return S.meals.map((m) => ({ d, m, date, off: (d - today + 7) % 7 })); }).sort((a, b) => a.off - b.off || a.m - b.m);
 }
+const RESET = () => ({ prices: {}, soldOut: [], bought: {}, dropped: [] });
+// 지금 조건으로 한 번 짜 보기만 한다. 이미 짠 식단은 건드리지 않는다.
+function trial() {
+  const was = { ...S };
+  try { Object.assign(S, RESET()); makeSlots(); const asked = S.slots.length, r = solve().result; return { r, asked, lost: S.dropped }; } finally { Object.assign(S, was); }
+}
 function build() {
   if (S.keep) { S.keep = false; if (!saveSetup()) setTimeout(() => toast(KEEP_FAIL), 100); }
-  Object.assign(S, { prices: {}, soldOut: [], bought: {}, cooked: {}, finished: false, paid: null, dropped: [] }); makeSlots(); S.asked = S.slots.filter((s) => s.m !== SWEET).length;
+  Object.assign(S, RESET(), { cooked: {}, finished: false, paid: null }); makeSlots(); S.asked = S.slots.filter((s) => s.m !== SWEET).length;
   result = solve().result; result.menu = byKind(result.menu, spread); go("building");
 }
 const lows = () => result.items.filter((i) => !i.unused && !i.changed && Planner.drop(D, i.id) > 0);
