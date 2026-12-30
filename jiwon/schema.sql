@@ -1,5 +1,5 @@
 -- 뭐해먹장 통계 표. Supabase 대시보드 → SQL Editor에 붙여 넣고 한 번 실행한다.
--- 알레르기·이름·연락처·위치·IP 칸은 만들지 않는다.
+-- 알레르기·성별·이름·연락처·위치·IP 칸은 만들지 않는다.
 
 create table if not exists public.events (
   id          bigint generated always as identity primary key,
@@ -7,7 +7,6 @@ create table if not exists public.events (
   device      text not null,          -- 기기 무작위 번호
   kind        text not null check (kind in ('plan', 'fav', 'unfav')),
   age         text,                   -- 10대 ~ 50대 이상, 답 안 하면 비움
-  gender      text,                   -- 여성/남성, 답 안 하면 비움
   meal_budget int,                    -- 한 끼 예산(원)
   recipes     jsonb not null default '[]',
   have        jsonb not null default '[]'

@@ -5,5 +5,5 @@ import { forApp } from "../lib/daily.js";
 export async function GET() {
   const store = await makeStore();
   await store.init();
-  return Response.json(forApp(await store.latestInsight()), { headers: { "cache-control": "public, s-maxage=1800, stale-while-revalidate=3600" } });
+  return Response.json(forApp(await store.latestInsight()), { headers: { "cache-control": "public, max-age=0, s-maxage=600" } });
 }

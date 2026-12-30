@@ -27,10 +27,13 @@ export async function runDaily({ store, catalog, now = Date.now(), ai = {} }) {
   }
 }
 
-// 장치 1: 앱에 줄 문장. 만든 지 이틀이 넘었으면(분석이 계속 실패) 숨긴다.
+// 장치 1: 앱에 줄 문장과 숫자. 만든 지 이틀이 넘었으면(분석이 계속 실패) 숨긴다.
 export function forApp(payload, now = Date.now()) {
   if (!payload) return { day: null, messages: [] };
   const age = Math.round((kstStart(kstDay(now)) - kstStart(payload.day)) / DAY);
   if (age > MAX_AGE_DAYS) return { day: payload.day, stale: true, messages: [] };
-  return { day: payload.day, source: payload.source, messages: payload.messages };
+  // 탭 화면에 그릴 숫자: 이미 합친 값만 (5명 미만 나이대, 1명만 고른 메뉴는 stats에서 이미 빠짐)
+  const s = payload.stats || {};
+  const data = s.yesterday && { yesterday: s.yesterday, likes: s.likes, have: s.have, budgets: s.budgets, windows: s.windows };
+  return { day: payload.day, madeAt: payload.madeAt, source: payload.source, messages: payload.messages, data };
 }

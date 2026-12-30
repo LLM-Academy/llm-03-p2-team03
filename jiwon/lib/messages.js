@@ -7,6 +7,7 @@ const won = (n) => `${n.toLocaleString("ko-KR")}원`;
 const md = (day) => { const [, m, d] = day.split("-"); return `${+m}월 ${+d}일`; };
 const eul = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "을" : "를"; };
 const ie = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "이에요" : "예요"; };
+const eun = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "은" : "는"; };
 const ga = (w) => { const c = w.charCodeAt(w.length - 1); return c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "이" : "가"; };
 
 export function templates(s) {
@@ -38,8 +39,8 @@ export function templates(s) {
   for (const b of s.budgets) {
     out.push({
       kind: "budget",
-      group: { age: b.age, gender: b.gender },
-      text: `${b.age} ${b.gender}은 한 끼 예산을 보통 ${won(b.avg)}으로 잡아요.`,
+      group: { age: b.age },
+      text: `${b.age}${eun(b.age)} 한 끼 예산을 보통 ${won(b.avg)}으로 잡아요.`,
       basis: `${s.windows.budgets} ${b.n}명 평균(추정)`,
     });
   }

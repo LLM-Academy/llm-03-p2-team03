@@ -31,7 +31,7 @@ const top = (list, names, k = 3) => list
   .map((x) => ({ id: x.id, name: names.get(x.id), n: x.n }));
 
 /**
- * @param events  { at(ms), device, kind, age, gender, meal_budget, recipes[], have[] }
+ * @param events  { at(ms), device, kind, age, meal_budget, recipes[], have[] }
  * @param catalog { recipes: Map(id→이름), ingredients: Map(id→이름) }
  * @param today   분석하는 날(한국 날짜). "어제"는 그 전날이다.
  */
@@ -59,14 +59,14 @@ export function computeStats(events, catalog, today) {
   const week = latestPerDevice(plans(since(7)));
   const have = top(countDevices(week, (e) => e.have), catalog.ingredients);
 
-  // ④ 최근 30일 연령·성별 한 끼 예산 평균 (5명 미만 묶음은 숨김)
-  const month = latestPerDevice(plans(since(30)).filter((e) => e.age && e.gender && e.meal_budget));
+  // ④ 최근 30일 연령대별 한 끼 예산 평균 (5명 미만 묶음은 숨김)
+  const month = latestPerDevice(plans(since(30)).filter((e) => e.age && e.meal_budget));
   const groups = new Map();
-  for (const e of month) { const k = `${e.age}|${e.gender}`; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(e.meal_budget); }
+  for (const e of month) { if (!groups.has(e.age)) groups.set(e.age, []); groups.get(e.age).push(e.meal_budget); }
   const budgets = [...groups]
     .filter(([, v]) => v.length >= MIN_GROUP)
-    .map(([k, v]) => { const [age, gender] = k.split("|"); return { age, gender, n: v.length, avg: Math.round(v.reduce((s, x) => s + x, 0) / v.length / 100) * 100 }; })
-    .sort((a, b) => a.age.localeCompare(b.age) || a.gender.localeCompare(b.gender));
+    .map(([age, v]) => ({ age, n: v.length, avg: Math.round(v.reduce((s, x) => s + x, 0) / v.length / 100) * 100 }))
+    .sort((a, b) => a.age.localeCompare(b.age));
 
   return {
     today, yesterday: yesterdayStat, likes, have, budgets,

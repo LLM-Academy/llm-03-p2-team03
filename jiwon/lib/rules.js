@@ -1,11 +1,10 @@
 // 받는 값의 규칙. 앱(client)과 서버(api)가 같은 목록을 쓴다.
-// 알레르기·실명·위치·IP는 받지 않는다.
+// 알레르기·성별·실명·위치·IP는 받지 않는다.
 
 export const AGES = ["10대", "20대", "30대", "40대", "50대 이상"];
-export const GENDERS = ["여성", "남성"];
 export const KINDS = ["plan", "fav", "unfav"]; // 식단 짬, 즐겨찾기 켬, 즐겨찾기 끔
 
-export const MIN_GROUP = 5; // 연령·성별 묶음은 5명 미만이면 보여 주지 않는다 (누군지 짐작할 수 없게)
+export const MIN_GROUP = 5; // 연령대 묶음은 5명 미만이면 보여 주지 않는다 (누군지 짐작할 수 없게)
 export const MIN_RANK = 2;  // 순위는 2명 이상 고른 것만 보여 준다
 export const DAILY_CAP = 30; // 한 기기가 하루에 보낼 수 있는 기록 수
 
@@ -24,7 +23,6 @@ export function clean(body) {
     device,
     kind,
     age: AGES.includes(body.age) ? body.age : null,
-    gender: GENDERS.includes(body.gender) ? body.gender : null,
     meal_budget: kind === "plan" ? budget : null,
     recipes: ids(body.recipes, 21),
     have: kind === "plan" ? ids(body.have, 50) : [],

@@ -8,11 +8,11 @@ import { makeStore } from "../lib/store.js";
 
 const catalog = { recipes: new Map([["R01", "두부 양파 덮밥"], ["R02", "김치볶음밥"]]), ingredients: new Map([["egg", "달걀"], ["tofu", "두부"]]) };
 const today = "2026-12-30", y = kstStart("2026-12-29");
-const plan = (device, at, extra = {}) => ({ at, device, kind: "plan", age: "20대", gender: "여성", meal_budget: 5000, recipes: ["R01"], have: ["egg"], ...extra });
+const plan = (device, at, extra = {}) => ({ at, device, kind: "plan", age: "20대", meal_budget: 5000, recipes: ["R01"], have: ["egg"], ...extra });
 
-test("알레르기와 모르는 칸은 저장하지 않는다", () => {
-  const e = clean({ device: "abcd-1234", kind: "plan", recipes: ["R01"], allergies: ["달걀"], name: "홍길동", mealBudget: 5000 });
-  assert.deepEqual(Object.keys(e).sort(), ["age", "device", "gender", "have", "kind", "meal_budget", "recipes"]);
+test("알레르기·성별과 모르는 칸은 저장하지 않는다", () => {
+  const e = clean({ device: "abcd-1234", kind: "plan", recipes: ["R01"], allergies: ["달걀"], gender: "여성", name: "홍길동", mealBudget: 5000 });
+  assert.deepEqual(Object.keys(e).sort(), ["age", "device", "have", "kind", "meal_budget", "recipes"]);
 });
 
 test("이상한 값은 거른다", () => {
@@ -22,11 +22,11 @@ test("이상한 값은 거른다", () => {
   assert.equal(clean({ device: "abcd-1234", kind: "plan", recipes: ["R01"], age: "99대" }).age, null);
 });
 
-test("연령·성별 묶음은 5명 미만이면 숨긴다", () => {
+test("연령대 묶음은 5명 미만이면 숨긴다", () => {
   const four = [1, 2, 3, 4].map((i) => plan(`dev-000${i}`, y + 3600e3));
   assert.equal(computeStats(four, catalog, today).budgets.length, 0);
   const five = [...four, plan("dev-0005", y + 3600e3, { meal_budget: 7500 })];
-  assert.deepEqual(computeStats(five, catalog, today).budgets, [{ age: "20대", gender: "여성", n: 5, avg: 5500 }]);
+  assert.deepEqual(computeStats(five, catalog, today).budgets, [{ age: "20대", n: 5, avg: 5500 }]);
 });
 
 test("같은 사람이 여러 번 짜도 한 명으로 센다, 오늘 기록은 어제에 넣지 않는다", () => {
@@ -74,13 +74,16 @@ test("장치 1: 이틀 넘은 문장은 앱에 보이지 않는다", () => {
   assert.equal(old.messages.length, 0);
   assert.equal(old.stale, true);
   assert.deepEqual(forApp(null).messages, []);
+  const full = forApp({ ...p, stats: { yesterday: { people: 3 }, likes: [{ id: "R01", name: "두부 양파 덮밥", n: 2 }], have: [], budgets: [], windows: {}, formula: {} } }, at("2026-12-29T09:00:00+09:00"));
+  assert.deepEqual(full.data.likes, [{ id: "R01", name: "두부 양파 덮밥", n: 2 }]);
+  assert.equal(full.data.formula, undefined);
 });
 
 test("장치 2: 성공·실패·Gemini 실패 까닭이 실행 기록에 남는다", async () => {
   const store = await makeStore({ MWOHAE_SQLITE: ":memory:" });
   const now = Date.parse("2026-12-30T06:05:00+09:00");
   await store.init();
-  await store.addEvent({ device: "dev-0001", kind: "plan", age: null, gender: null, meal_budget: 5000, recipes: ["R01"], have: [] }, now - 20 * 3600e3);
+  await store.addEvent({ device: "dev-0001", kind: "plan", age: null, meal_budget: 5000, recipes: ["R01"], have: [] }, now - 20 * 3600e3);
   // Gemini가 429를 내도 분석은 성공하고 까닭이 남는다
   await runDaily({ store, catalog: async () => catalog, now, ai: { model: "gemini-test", generate: async () => { throw new Error("Gemini 429 RESOURCE_EXHAUSTED"); } } });
   // 이름 사전을 못 받으면 실패로 남고, 에러가 밖으로 나간다(Vercel 실행 기록에 실패로 보임)

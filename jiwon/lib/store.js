@@ -31,7 +31,7 @@ async function supabaseStore(url, key) {
     async eventsSince(ms) {
       const rows = [], PAGE = 1000; // Supabase는 한 번에 1,000줄까지 준다
       for (let from = 0; ; from += PAGE) {
-        const page = must(await db.from("events").select("at, device, kind, age, gender, meal_budget, recipes, have").gte("at", new Date(ms).toISOString()).order("id").range(from, from + PAGE - 1));
+        const page = must(await db.from("events").select("at, device, kind, age, meal_budget, recipes, have").gte("at", new Date(ms).toISOString()).order("id").range(from, from + PAGE - 1));
         rows.push(...page);
         if (page.length < PAGE) break;
       }
@@ -63,7 +63,7 @@ async function sqliteStore(file) {
   const db = new DatabaseSync(file);
   return {
     async init() {
-      db.exec(`CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, at TEXT NOT NULL, device TEXT NOT NULL, kind TEXT NOT NULL, age TEXT, gender TEXT, meal_budget INT, recipes TEXT NOT NULL, have TEXT NOT NULL);
+      db.exec(`CREATE TABLE IF NOT EXISTS events (id INTEGER PRIMARY KEY, at TEXT NOT NULL, device TEXT NOT NULL, kind TEXT NOT NULL, age TEXT, meal_budget INT, recipes TEXT NOT NULL, have TEXT NOT NULL);
                CREATE TABLE IF NOT EXISTS insights (day TEXT PRIMARY KEY, made_at TEXT NOT NULL, payload TEXT NOT NULL);
                CREATE TABLE IF NOT EXISTS runs (id INTEGER PRIMARY KEY, at TEXT NOT NULL, day TEXT NOT NULL, ok INT NOT NULL, source TEXT, ai_error TEXT, error TEXT, count INT);`);
     },
@@ -71,11 +71,11 @@ async function sqliteStore(file) {
       return db.prepare("SELECT count(*) AS n FROM events WHERE device = ? AND at >= ?").get(device, new Date(sinceMs).toISOString()).n;
     },
     async addEvent(e, atMs = Date.now()) {
-      db.prepare("INSERT INTO events (at, device, kind, age, gender, meal_budget, recipes, have) VALUES (?,?,?,?,?,?,?,?)")
-        .run(new Date(atMs).toISOString(), e.device, e.kind, e.age, e.gender, e.meal_budget, JSON.stringify(e.recipes), JSON.stringify(e.have));
+      db.prepare("INSERT INTO events (at, device, kind, age, meal_budget, recipes, have) VALUES (?,?,?,?,?,?,?)")
+        .run(new Date(atMs).toISOString(), e.device, e.kind, e.age, e.meal_budget, JSON.stringify(e.recipes), JSON.stringify(e.have));
     },
     async eventsSince(ms) {
-      return db.prepare("SELECT at, device, kind, age, gender, meal_budget, recipes, have FROM events WHERE at >= ?").all(new Date(ms).toISOString()).map((r) => parse({ ...r }));
+      return db.prepare("SELECT at, device, kind, age, meal_budget, recipes, have FROM events WHERE at >= ?").all(new Date(ms).toISOString()).map((r) => parse({ ...r }));
     },
     async saveInsight(day, payload) {
       db.prepare("INSERT OR REPLACE INTO insights (day, made_at, payload) VALUES (?,?,?)").run(day, new Date().toISOString(), JSON.stringify(payload));
