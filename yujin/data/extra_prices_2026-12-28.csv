@@ -1,0 +1,20 @@
+﻿재료,상품,무게_g,가격_원,조사일,지역,판매점수,출처
+쇠고기,국내산 설도 1등급,100,5265,20261227,부산,1,https://www.data.go.kr/data/15156057/openapi.do
+우유,서울우유 흰우유(1L),1000,2970,20261218,부산,8,https://www.data.go.kr/data/15158701/openapi.do
+햄,주부9단 불고기햄(300g),300,6980,20261218,부산,6,https://www.data.go.kr/data/15158701/openapi.do
+베이컨,백설 햄스빌 베이컨(330g),330,11980,20261218,부산,6,https://www.data.go.kr/data/15158701/openapi.do
+참치,동원참치 라이트스탠다드(150g),150,3280,20261218,부산,1,https://www.data.go.kr/data/15158701/openapi.do
+게맛살,대림 게맛살 큰잔치(300g),300,3080,20261218,부산,6,https://www.data.go.kr/data/15158701/openapi.do
+어묵,삼호어묵 안심얇은사각(400g),400,4680,20261218,부산,7,https://www.data.go.kr/data/15158701/openapi.do
+라면,삼양라면(5개입),600,3080,20261218,부산,8,https://www.data.go.kr/data/15158701/openapi.do
+소면,백설 소면(900g),900,3480,20261218,부산,7,https://www.data.go.kr/data/15158701/openapi.do
+당면,백설 자른 햇당면(300g),300,3480,20261218,부산,6,https://www.data.go.kr/data/15158701/openapi.do
+스파게티,오뚜기 프레스코 스파게티(500g),500,2670,20261218,부산,8,https://www.data.go.kr/data/15158701/openapi.do
+김치,양반 포기김치(1.9kg),1900,19800,20261218,부산,3,https://www.data.go.kr/data/15158701/openapi.do
+카레가루,오뚜기카레 순한맛(100g),100,2980,20261218,부산,8,https://www.data.go.kr/data/15158701/openapi.do
+식빵,탕종숙식빵(420g),420,3980,20261218,부산,6,https://www.data.go.kr/data/15158701/openapi.do
+슬라이스치즈,서울우유 체다슬라이스치즈(360g),360,8880,20261218,부산,8,https://www.data.go.kr/data/15158701/openapi.do
+양송이버섯,양송이버섯(100g),100,2904,20261218,전국,2,https://www.data.go.kr/data/15158701/openapi.do
+돼지갈비,국내산 돼지갈비,100,1576,20261227,부산,1,https://www.data.go.kr/data/15156057/openapi.do
+표고버섯,친환경 무농약 표고버섯,100,1830,20261215,부산,1,https://www.data.go.kr/data/15156057/openapi.do
+단호박,친환경 무농약 단호박,1000,6640,20261215,부산,1,https://www.data.go.kr/data/15156057/openapi.do

@@ -1,0 +1,68 @@
+{
+  "R04": {
+    "file": "ai/R04.jpg",
+    "name": "콩나물 비빔밥",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R02": {
+    "file": "ai/R02.jpg",
+    "name": "돼지고기 양배추볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R06": {
+    "file": "ai/R06.jpg",
+    "name": "두부 양배추찜",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R01": {
+    "file": "ai/R01.jpg",
+    "name": "두부 양파 덮밥",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R03": {
+    "file": "ai/R03.jpg",
+    "name": "고등어구이와 양배추쌈",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R05": {
+    "file": "ai/R05.jpg",
+    "name": "애호박 버섯 덮밥",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R07": {
+    "file": "ai/R07.jpg",
+    "name": "감자 양파볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R08": {
+    "file": "ai/R08.jpg",
+    "name": "두부 애호박 된장찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R09": {
+    "file": "ai/R09.jpg",
+    "name": "대파 달걀볶음밥",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R10": {
+    "file": "ai/R10.jpg",
+    "name": "전자레인지 달걀찜",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R11": {
+    "file": "ai/R11.jpg",
+    "name": "닭고기 감자조림",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  }
+}

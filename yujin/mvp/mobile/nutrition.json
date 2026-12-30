@@ -1,0 +1,647 @@
+{
+ "source": "USDA FoodData Central, SR Legacy (2018-04)",
+ "source_url": "https://fdc.nal.usda.gov/download-datasets",
+ "checked": "2026-12-28",
+ "unit": "100g",
+ "rice_g": 210,
+ "rice_note": "[가정] 밥 한 공기 210g",
+ "foods": {
+  "onion": {
+   "fdc_id": 170000,
+   "kcal": 40,
+   "protein": 1.1,
+   "carbs": 9.34,
+   "fat": 0.1
+  },
+  "leek": {
+   "fdc_id": 170005,
+   "kcal": 32,
+   "protein": 1.83,
+   "carbs": 7.34,
+   "fat": 0.19
+  },
+  "potato": {
+   "fdc_id": 170026,
+   "kcal": 77,
+   "protein": 2.05,
+   "carbs": 17.5,
+   "fat": 0.09
+  },
+  "cabbage": {
+   "fdc_id": 169975,
+   "kcal": 25,
+   "protein": 1.28,
+   "carbs": 5.8,
+   "fat": 0.1
+  },
+  "zucchini": {
+   "fdc_id": 169291,
+   "kcal": 17,
+   "protein": 1.21,
+   "carbs": 3.11,
+   "fat": 0.32
+  },
+  "napa": {
+   "fdc_id": 169979,
+   "kcal": 16,
+   "protein": 1.2,
+   "carbs": 3.23,
+   "fat": 0.2
+  },
+  "oyster_m": {
+   "fdc_id": 168580,
+   "kcal": 33,
+   "protein": 3.31,
+   "carbs": 6.09,
+   "fat": 0.41
+  },
+  "enoki": {
+   "fdc_id": 169382,
+   "kcal": 37,
+   "protein": 2.66,
+   "carbs": 7.81,
+   "fat": 0.29
+  },
+  "sprout": {
+   "fdc_id": 169284,
+   "kcal": 122,
+   "protein": 13.1,
+   "carbs": 9.57,
+   "fat": 6.7,
+   "note": "콩나물은 USDA의 싹튼 콩 값을 대신 써서 실제와 다를 수 있습니다."
+  },
+  "tofu": {
+   "fdc_id": 172475,
+   "kcal": 144,
+   "protein": 17.3,
+   "carbs": 2.78,
+   "fat": 8.72,
+   "note": "두부는 USDA의 단단한 두부 값입니다. 부드러운 두부는 더 낮습니다."
+  },
+  "egg": {
+   "fdc_id": 171287,
+   "kcal": 143,
+   "protein": 12.6,
+   "carbs": 0.72,
+   "fat": 9.51
+  },
+  "pork": {
+   "fdc_id": 168255,
+   "kcal": 193,
+   "protein": 18.71,
+   "carbs": 0,
+   "fat": 12.51
+  },
+  "chicken": {
+   "fdc_id": 171447,
+   "kcal": 215,
+   "protein": 18.6,
+   "carbs": 0,
+   "fat": 15.06,
+   "note": "닭은 뼈 무게가 들어 있어 실제보다 높게 나옵니다."
+  },
+  "mackerel": {
+   "fdc_id": 173672,
+   "kcal": 158,
+   "protein": 20.07,
+   "carbs": 0,
+   "fat": 7.89,
+   "note": "고등어는 뼈 무게가 들어 있어 실제보다 높게 나옵니다."
+  },
+  "shrimp": {
+   "fdc_id": 175179,
+   "kcal": 85,
+   "protein": 20.1,
+   "carbs": 0,
+   "fat": 0.51,
+   "note": "새우는 껍질 무게가 들어 있어 실제보다 높게 나올 수 있습니다."
+  },
+  "rice": {
+   "fdc_id": 168932,
+   "kcal": 130,
+   "protein": 2.36,
+   "carbs": 28.73,
+   "fat": 0.19
+  },
+  "eggplant": {
+   "fdc_id": 169228,
+   "kcal": 25,
+   "protein": 0.98,
+   "carbs": 5.88,
+   "fat": 0.18
+  },
+  "green_chili": {
+   "fdc_id": 170497,
+   "kcal": 40,
+   "protein": 2.0,
+   "carbs": 9.46,
+   "fat": 0.2
+  },
+  "red_chili": {
+   "fdc_id": 170106,
+   "kcal": 40,
+   "protein": 1.87,
+   "carbs": 8.81,
+   "fat": 0.44
+  },
+  "shishito": {
+   "fdc_id": 170497,
+   "kcal": 40,
+   "protein": 2.0,
+   "carbs": 9.46,
+   "fat": 0.2,
+   "note": "꽈리고추는 USDA의 풋고추 값을 대신 썼습니다."
+  },
+  "garlic": {
+   "fdc_id": 169230,
+   "kcal": 149,
+   "protein": 6.36,
+   "carbs": 33.06,
+   "fat": 0.5
+  },
+  "ginger": {
+   "fdc_id": 169231,
+   "kcal": 80,
+   "protein": 1.82,
+   "carbs": 17.77,
+   "fat": 0.75
+  },
+  "scallion": {
+   "fdc_id": 170005,
+   "kcal": 32,
+   "protein": 1.83,
+   "carbs": 7.34,
+   "fat": 0.19
+  },
+  "carrot": {
+   "fdc_id": 170393,
+   "kcal": 41,
+   "protein": 0.93,
+   "carbs": 9.58,
+   "fat": 0.24
+  },
+  "radish": {
+   "fdc_id": 168451,
+   "kcal": 18,
+   "protein": 0.6,
+   "carbs": 4.1,
+   "fat": 0.1
+  },
+  "cucumber": {
+   "fdc_id": 168409,
+   "kcal": 15,
+   "protein": 0.65,
+   "carbs": 3.63,
+   "fat": 0.11
+  },
+  "spinach": {
+   "fdc_id": 168462,
+   "kcal": 23,
+   "protein": 2.86,
+   "carbs": 3.63,
+   "fat": 0.39
+  },
+  "chives": {
+   "fdc_id": 169994,
+   "kcal": 30,
+   "protein": 3.27,
+   "carbs": 4.35,
+   "fat": 0.73,
+   "note": "부추는 USDA의 차이브 값을 대신 썼습니다."
+  },
+  "bell_pepper": {
+   "fdc_id": 170427,
+   "kcal": 20,
+   "protein": 0.86,
+   "carbs": 4.64,
+   "fat": 0.17
+  },
+  "broccoli": {
+   "fdc_id": 170379,
+   "kcal": 34,
+   "protein": 2.82,
+   "carbs": 6.64,
+   "fat": 0.37
+  },
+  "tomato": {
+   "fdc_id": 170457,
+   "kcal": 18,
+   "protein": 0.88,
+   "carbs": 3.89,
+   "fat": 0.2
+  },
+  "cherry_tomato": {
+   "fdc_id": 170457,
+   "kcal": 18,
+   "protein": 0.88,
+   "carbs": 3.89,
+   "fat": 0.2,
+   "note": "방울토마토는 USDA의 토마토 값을 대신 썼습니다."
+  },
+  "big_napa": {
+   "fdc_id": 169979,
+   "kcal": 16,
+   "protein": 1.2,
+   "carbs": 3.23,
+   "fat": 0.2
+  },
+  "cutlass": {
+   "fdc_id": 174192,
+   "kcal": 104,
+   "protein": 17.78,
+   "carbs": 0.0,
+   "fat": 3.17,
+   "note": "갈치는 USDA에 없어 민어류(croaker) 값을 대신 썼습니다. 실제보다 낮을 수 있습니다."
+  },
+  "croaker": {
+   "fdc_id": 174192,
+   "kcal": 104,
+   "protein": 17.78,
+   "carbs": 0.0,
+   "fat": 3.17
+  },
+  "squid": {
+   "fdc_id": 174223,
+   "kcal": 92,
+   "protein": 15.58,
+   "carbs": 3.08,
+   "fat": 1.38
+  },
+  "anchovy": {
+   "fdc_id": 174182,
+   "kcal": 131,
+   "protein": 20.35,
+   "carbs": 0.0,
+   "fat": 4.84,
+   "note": "마른 멸치 값이 없어 생멸치 값을 썼습니다. 실제보다 낮습니다."
+  },
+  "octopus": {
+   "fdc_id": 174218,
+   "kcal": 82,
+   "protein": 14.91,
+   "carbs": 2.2,
+   "fat": 1.04,
+   "note": "낙지는 USDA의 문어 값을 대신 썼습니다."
+  },
+  "crab": {
+   "fdc_id": 174204,
+   "kcal": 87,
+   "protein": 18.06,
+   "carbs": 0.04,
+   "fat": 1.08,
+   "note": "꽃게는 껍질 무게가 들어 있어 실제보다 높습니다."
+  },
+  "clam": {
+   "fdc_id": 174214,
+   "kcal": 86,
+   "protein": 14.67,
+   "carbs": 3.57,
+   "fat": 0.96,
+   "note": "바지락은 껍데기 무게가 들어 있어 실제보다 높습니다."
+  },
+  "mussel": {
+   "fdc_id": 174216,
+   "kcal": 86,
+   "protein": 11.9,
+   "carbs": 3.69,
+   "fat": 2.24
+  },
+  "mussel_shell": {
+   "fdc_id": 174216,
+   "kcal": 86,
+   "protein": 11.9,
+   "carbs": 3.69,
+   "fat": 2.24,
+   "note": "홍합은 껍데기 무게가 들어 있어 실제보다 높습니다."
+  },
+  "abalone": {
+   "fdc_id": 174212,
+   "kcal": 105,
+   "protein": 17.1,
+   "carbs": 6.01,
+   "fat": 0.76,
+   "note": "전복은 껍데기 무게가 들어 있어 실제보다 높습니다."
+  },
+  "kelp": {
+   "fdc_id": 168457,
+   "kcal": 43,
+   "protein": 1.68,
+   "carbs": 9.57,
+   "fat": 0.56,
+   "note": "마른 다시마 값이 없어 생다시마 값을 썼습니다."
+  },
+  "seaweed": {
+   "fdc_id": 170496,
+   "kcal": 45,
+   "protein": 3.03,
+   "carbs": 9.14,
+   "fat": 0.64,
+   "note": "마른미역 값이 없어 생미역 값을 썼습니다."
+  },
+  "salted_shrimp": {
+   "fdc_id": 175179,
+   "kcal": 85,
+   "protein": 20.1,
+   "carbs": 0.0,
+   "fat": 0.51,
+   "note": "새우젓은 USDA의 생새우 값을 대신 썼습니다."
+  },
+  "lemon": {
+   "fdc_id": 167746,
+   "kcal": 29,
+   "protein": 1.1,
+   "carbs": 9.32,
+   "fat": 0.3
+  },
+  "pear": {
+   "fdc_id": 168177,
+   "kcal": 42,
+   "protein": 0.5,
+   "carbs": 10.65,
+   "fat": 0.23
+  },
+  "beef": {
+   "fdc_id": 169519,
+   "kcal": 192,
+   "protein": 20.7,
+   "carbs": 0.0,
+   "fat": 11.54
+  },
+  "milk": {
+   "fdc_id": 172217,
+   "kcal": 61,
+   "protein": 3.15,
+   "carbs": 4.78,
+   "fat": 3.27
+  },
+  "ham": {
+   "fdc_id": 173864,
+   "kcal": 164,
+   "protein": 16.6,
+   "carbs": 3.63,
+   "fat": 8.8
+  },
+  "tuna": {
+   "fdc_id": 173708,
+   "kcal": 198,
+   "protein": 29.13,
+   "carbs": 0.0,
+   "fat": 8.21
+  },
+  "crabstick": {
+   "fdc_id": 174203,
+   "kcal": 95,
+   "protein": 7.62,
+   "carbs": 15.0,
+   "fat": 0.46
+  },
+  "fishcake": {
+   "fdc_id": 173702,
+   "kcal": 99,
+   "protein": 15.18,
+   "carbs": 6.85,
+   "fat": 0.9,
+   "note": "어묵은 USDA의 생선 살(surimi) 값을 대신 써서 실제보다 낮습니다."
+  },
+  "kimchi": {
+   "fdc_id": 170392,
+   "kcal": 15,
+   "protein": 1.1,
+   "carbs": 2.4,
+   "fat": 0.5
+  },
+  "button_m": {
+   "fdc_id": 169251,
+   "kcal": 22,
+   "protein": 3.09,
+   "carbs": 3.26,
+   "fat": 0.34
+  },
+  "flour": {
+   "fdc_id": 169761,
+   "kcal": 364,
+   "protein": 10.33,
+   "carbs": 76.31,
+   "fat": 0.98
+  },
+  "perilla": {
+   "fdc_id": 172232,
+   "kcal": 23,
+   "protein": 3.15,
+   "carbs": 2.65,
+   "fat": 0.64,
+   "note": "깻잎은 USDA에 없어 바질 값을 대신 썼습니다."
+  },
+  "paprika": {
+   "fdc_id": 170108,
+   "kcal": 26,
+   "protein": 0.99,
+   "carbs": 6.03,
+   "fat": 0.3
+  },
+  "soybean": {
+   "fdc_id": 174270,
+   "kcal": 446,
+   "protein": 36.49,
+   "carbs": 30.16,
+   "fat": 19.94
+  },
+  "glass_noodle": {
+   "fdc_id": 174258,
+   "kcal": 351,
+   "protein": 0.16,
+   "carbs": 86.09,
+   "fat": 0.06
+  },
+  "king_oyster": {
+   "fdc_id": 168580,
+   "kcal": 33,
+   "protein": 3.31,
+   "carbs": 6.09,
+   "fat": 0.41,
+   "note": "새송이버섯은 USDA의 느타리버섯 값을 대신 썼습니다."
+  },
+  "minari": {
+   "fdc_id": 170068,
+   "kcal": 11,
+   "protein": 2.3,
+   "carbs": 1.29,
+   "fat": 0.1,
+   "note": "미나리는 USDA에 없어 물냉이 값을 대신 썼습니다."
+  },
+  "lettuce": {
+   "fdc_id": 168431,
+   "kcal": 13,
+   "protein": 1.33,
+   "carbs": 2.26,
+   "fat": 0.22
+  },
+  "eolgari": {
+   "fdc_id": 170390,
+   "kcal": 13,
+   "protein": 1.5,
+   "carbs": 2.18,
+   "fat": 0.2,
+   "note": "얼갈이배추는 USDA의 청경채 값을 대신 썼습니다."
+  },
+  "sweet_potato": {
+   "fdc_id": 168482,
+   "kcal": 86,
+   "protein": 1.57,
+   "carbs": 20.12,
+   "fat": 0.05
+  },
+  "sticky_rice": {
+   "fdc_id": 168883,
+   "kcal": 370,
+   "protein": 6.81,
+   "carbs": 81.68,
+   "fat": 0.55
+  },
+  "mung_bean": {
+   "fdc_id": 174256,
+   "kcal": 347,
+   "protein": 23.86,
+   "carbs": 62.62,
+   "fat": 1.15
+  },
+  "apple": {
+   "fdc_id": 171688,
+   "kcal": 52,
+   "protein": 0.26,
+   "carbs": 13.81,
+   "fat": 0.17
+  },
+  "persimmon": {
+   "fdc_id": 169941,
+   "kcal": 70,
+   "protein": 0.58,
+   "carbs": 18.59,
+   "fat": 0.19
+  },
+  "banana": {
+   "fdc_id": 173944,
+   "kcal": 89,
+   "protein": 1.09,
+   "carbs": 22.84,
+   "fat": 0.33
+  },
+  "pineapple": {
+   "fdc_id": 169124,
+   "kcal": 50,
+   "protein": 0.54,
+   "carbs": 13.12,
+   "fat": 0.12
+  },
+  "peanut": {
+   "fdc_id": 172430,
+   "kcal": 567,
+   "protein": 25.8,
+   "carbs": 16.13,
+   "fat": 49.24
+  },
+  "walnut": {
+   "fdc_id": 170187,
+   "kcal": 654,
+   "protein": 15.23,
+   "carbs": 13.71,
+   "fat": 65.21
+  },
+  "pollack": {
+   "fdc_id": 173725,
+   "kcal": 76,
+   "protein": 17.17,
+   "carbs": 0.0,
+   "fat": 0.82
+  },
+  "laver": {
+   "fdc_id": 168458,
+   "kcal": 35,
+   "protein": 5.81,
+   "carbs": 5.11,
+   "fat": 0.28,
+   "note": "마른 김 값이 없어 생김 값을 썼습니다."
+  },
+  "oyster": {
+   "fdc_id": 174219,
+   "kcal": 81,
+   "protein": 9.45,
+   "carbs": 4.95,
+   "fat": 2.3
+  },
+  "cockle": {
+   "fdc_id": 174214,
+   "kcal": 86,
+   "protein": 14.67,
+   "carbs": 3.57,
+   "fat": 0.96,
+   "note": "꼬막은 USDA의 조개 값을 대신 썼고 껍데기 무게가 들어 있어 실제보다 높습니다."
+  },
+  "pork_rib": {
+   "fdc_id": 167853,
+   "kcal": 277,
+   "protein": 15.47,
+   "carbs": 0.0,
+   "fat": 23.4,
+   "note": "돼지갈비는 뼈 무게가 들어 있어 실제보다 높습니다."
+  },
+  "shiitake": {
+   "fdc_id": 169242,
+   "kcal": 34,
+   "protein": 2.24,
+   "carbs": 6.79,
+   "fat": 0.49
+  },
+  "kabocha": {
+   "fdc_id": 170489,
+   "kcal": 34,
+   "protein": 0.95,
+   "carbs": 8.59,
+   "fat": 0.13,
+   "note": "단호박은 USDA의 겨울호박 평균 값을 대신 썼습니다."
+  },
+  "somen": {
+   "fdc_id": 168908,
+   "kcal": 356,
+   "protein": 11.35,
+   "carbs": 74.1,
+   "fat": 0.81
+  },
+  "spaghetti": {
+   "fdc_id": 169736,
+   "kcal": 371,
+   "protein": 13.04,
+   "carbs": 74.67,
+   "fat": 1.51
+  },
+  "bread": {
+   "fdc_id": 174924,
+   "kcal": 266,
+   "protein": 8.85,
+   "carbs": 49.42,
+   "fat": 3.33
+  },
+  "cheese": {
+   "fdc_id": 170853,
+   "kcal": 366,
+   "protein": 18.13,
+   "carbs": 4.78,
+   "fat": 30.71
+  },
+  "curry": {
+   "fdc_id": 170924,
+   "kcal": 325,
+   "protein": 14.29,
+   "carbs": 55.83,
+   "fat": 14.01,
+   "note": "카레가루는 USDA의 카레 향신료 값이라 실제 제품과 다릅니다."
+  },
+  "ramen": {
+   "fdc_id": 171177,
+   "kcal": 440,
+   "protein": 10.17,
+   "carbs": 60.26,
+   "fat": 17.59
+  }
+ }
+}

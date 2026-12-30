@@ -1,0 +1,5 @@
+# 앱을 여는 데 필요 없는 파일은 인터넷에 올리지 않는다
+*.bat
+*.md
+!mobile/photos/CREDITS.md
+!mobile/photos/CREDITS-snack.md

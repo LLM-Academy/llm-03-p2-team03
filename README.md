@@ -1,25 +1,43 @@
-# 뭐해먹장(가제)
+# 뭐해먹장
 
-자취생이 끼니, 예산, 못 먹는 것을 고르면 식단과 레시피를 짜고, 부전시장 어디에서 무엇을 살지 알려주는 AI 에이전트입니다. (2026-12-24 주제 확정, 이름은 임시)
+부전시장 근처 자취생이 장 보기 전과 장 보는 중에 예산에 맞는 여러 끼를 정하고, 배달보다 얼마나 아꼈는지 볼 수 있게 돕는 시제품입니다.
 
-- **대상:** 서면·부전역 근처에 사는 20대 자취생
-- **첫 버전 범위:** 부전시장 한 곳
-- **원칙:** 예산 합계와 알레르기 제외는 AI 판단에 맡기지 않고 코드로 계산하고 거른다.
-
-## 폴더
-
-| 위치 | 내용 |
-|---|---|
-| [`research/`](research/) | 팀 조사 노트 |
-| [`.claude/skills/`](.claude/skills/) | 팀 공용 AI 스킬 |
-| [`yujin/`](yujin/) | 개인 초안: 조사 노트, 기획 문서, 시제품, 시험 |
+`[가설]`은 추측, `[확인 필요]`는 확인하지 못한 것입니다. 가격과 열량에는 추정값과 예시 데이터가 섞여 있고, 레시피는 검수 전입니다.
 
 팀 공통 규칙은 [AGENTS.md](AGENTS.md)를 먼저 읽습니다.
+
+## 써 보기
+
+- 인터넷 주소: https://mwohae-meokjang.vercel.app (고친 내용은 자동으로 반영되지 않습니다)
+- 윈도우: `yujin/mvp/뭐해먹장-열기.bat`을 두 번 클릭합니다.
+- 직접 켜기: `yujin/mvp`에서 `python -m http.server 8000`을 실행하고 `http://localhost:8000/mobile/`을 엽니다.
+
+## 문서
+
+| 문서 | 내용 |
+|---|---|
+| [한 장 기획서](yujin/brand/one-page.md) | 누구를 위해 무엇을 만드는지 |
+| [MVP 범위](yujin/mvp/mvp-scope.md) | 지금 만든 것과 뺀 것 |
+| [명세](yujin/spec/spec.md) | 화면과 동작 |
+| [레시피 데이터](yujin/research/2026-12-28-recipe-data.md) | 레시피와 가격을 모은 방법 |
+| [자동 점검 기록](yujin/test/auto-check.md) | 계산 시험 결과 |
+| [팀 조사 노트](research/) | 함께 쓰는 조사 노트 |
+| [팀 공용 AI 스킬](.claude/skills/) | 조사 노트 작성, 분석 점검 |
 
 ## 시장 조사
 
 부전시장 현장조사는 [필드워크 계획](yujin/fieldwork-plan.md)과 [조사표](yujin/data/market_survey.csv)를, 후기 수집은 [수집 기준](yujin/collection-rules.md)을 씁니다.
 
-## 키
+## 자료 다시 받기
 
-`.env.example`을 복사해 `.env`를 만듭니다. `.env`는 올리지 않습니다.
+앱을 켜는 데는 필요 없습니다. 키는 맨 위 `.env`에 넣습니다(`.env.example` 참고, `.env`는 올리지 않습니다). 레시피를 받으려면 `MAFRA_KEY`와 `FOODSAFETY_KEY`, 가격을 받으려면 `DATA_GO_KR_KEY`가 필요합니다.
+
+```
+python scripts/fetch_recipes.py                   # 공공데이터 레시피
+python scripts/fetch_kamis_busan.py 2026-12-24    # KAMIS 부산 소매가 (키 필요 없음)
+python scripts/fetch_extra_prices.py              # 그 표에 없는 재료 값
+```
+
+## 예전 자료
+
+부산 카페 개업·폐업 조사는 2026-12-29에 지웠습니다. `archive/cafe-research-2026-12-29` 태그에 남아 있습니다.
