@@ -5,6 +5,6 @@ import { loadCatalog } from "../lib/catalog.js";
 import { runDaily } from "../lib/daily.js";
 
 export const POST = handleSchedule(async (meta) => {
-  const p = await runDaily({ store: await makeStore(), catalog: await loadCatalog() });
+  const p = await runDaily({ store: await makeStore(), catalog: loadCatalog });
   console.log(`daily-insights ${meta.executionId} ${p.day} 문장 ${p.messages.length}개 (${p.source})`);
 });

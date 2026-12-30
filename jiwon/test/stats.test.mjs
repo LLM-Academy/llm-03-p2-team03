@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { clean } from "../lib/rules.js";
 import { computeStats, kstStart } from "../lib/stats.js";
 import { writeMessages, sameNumbers } from "../lib/messages.js";
+import { runDaily, forApp } from "../lib/daily.js";
+import { makeStore } from "../lib/store.js";
 
 const catalog = { recipes: new Map([["R01", "두부 양파 덮밥"], ["R02", "김치볶음밥"]]), ingredients: new Map([["egg", "달걀"], ["tofu", "두부"]]) };
 const today = "2026-12-30", y = kstStart("2026-12-29");
@@ -61,4 +63,33 @@ test("MWOHAE_AI=gemini 가 없으면 Gemini를 부르지 않는다", async () =>
   const r = await writeMessages(s, { env: { GEMINI_API_KEY: "x" } });
   assert.equal(r.source, "template");
   assert.equal(r.aiError, undefined);
+});
+
+test("장치 1: 이틀 넘은 문장은 앱에 보이지 않는다", () => {
+  const p = { day: "2026-12-28", source: "ai", messages: [{ text: "어제 하루 3명이 식단을 짰어요!" }] };
+  const at = (iso) => Date.parse(iso);
+  assert.equal(forApp(p, at("2026-12-29T09:00:00+09:00")).messages.length, 1); // 다음 날 06시 분석 전: 보임
+  assert.equal(forApp(p, at("2026-12-29T23:59:00+09:00")).messages.length, 1);
+  const old = forApp(p, at("2026-12-30T09:00:00+09:00"));                       // 이틀 뒤: 숨김
+  assert.equal(old.messages.length, 0);
+  assert.equal(old.stale, true);
+  assert.deepEqual(forApp(null).messages, []);
+});
+
+test("장치 2: 성공·실패·Gemini 실패 까닭이 실행 기록에 남는다", async () => {
+  const store = await makeStore({ MWOHAE_SQLITE: ":memory:" });
+  const now = Date.parse("2026-12-30T06:05:00+09:00");
+  await store.init();
+  await store.addEvent({ device: "dev-0001", kind: "plan", age: null, gender: null, meal_budget: 5000, recipes: ["R01"], have: [] }, now - 20 * 3600e3);
+  // Gemini가 429를 내도 분석은 성공하고 까닭이 남는다
+  await runDaily({ store, catalog: async () => catalog, now, ai: { model: "gemini-test", generate: async () => { throw new Error("Gemini 429 RESOURCE_EXHAUSTED"); } } });
+  // 이름 사전을 못 받으면 실패로 남고, 에러가 밖으로 나간다(Vercel 실행 기록에 실패로 보임)
+  await assert.rejects(runDaily({ store, catalog: async () => { throw new Error("sample.json 404"); }, now: now + 86400e3 }));
+  const [fail, ok] = await store.lastRuns();
+  assert.equal(ok.ok, true);
+  assert.equal(ok.ai_error, "Gemini 429 RESOURCE_EXHAUSTED");
+  assert.equal(ok.count, 1);
+  assert.equal(fail.ok, false);
+  assert.match(fail.error, /sample.json 404/);
+  assert.equal((await store.latestInsight()).day, "2026-12-30"); // 실패한 날은 전날 문장이 그대로
 });

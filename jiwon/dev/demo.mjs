@@ -52,7 +52,7 @@ console.log(`예시 기록 ${n}건 넣음 · API 정상 요청 ${ok.status} · �
 const saved = (await store.eventsSince(0)).find((e) => e.device === "demo-api-1");
 console.log("API로 저장된 칸:", Object.keys(saved).join(", "), "(알레르기 칸 없음)");
 
-const p = await runDaily({ store, catalog, now });
+const p = await runDaily({ store, catalog: () => catalog, now });
 console.log(`\n=== ${p.day} 분석 결과 (문장: ${p.source}) — 예시 데이터 ===`);
 for (const m of p.messages) console.log(`• ${m.text}\n    └ ${m.basis}`);
 console.log(`\n숨긴 연령·성별 묶음(5명 미만): ${p.stats.hidden.budgetGroups}개`);

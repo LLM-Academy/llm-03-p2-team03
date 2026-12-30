@@ -19,6 +19,14 @@
 - 숫자는 코드(`lib/stats.js`)가 셉니다. Gemini는 말투만 다듬고(합친 통계 문장만 보냄, 사람별 기록은 보내지 않음), AI 문장에 원래 없던 숫자가 있으면 버립니다(`lib/messages.js`).
 - 연령·성별 묶음은 5명 미만이면 숨기고, 순위는 2명 이상 고른 것만 보입니다.
 
+## 실패했을 때
+
+- **다시 하지 않음:** Vercel 일정 실행은 실패해도 다시 하지 않습니다. 다음 날 아침에 다시 돕니다.
+- **오래된 문장 숨기기:** 문장은 어제 만든 것까지만 앱에 보입니다. 분석이 이틀 넘게 실패하면 첫 화면 카드가 빈 채로 나가서, 사흘 전 "어제 하루 …" 문장이 보이지 않습니다(`lib/daily.js`의 `forApp`).
+- **실행 기록:** 성공이든 실패든 매번 `runs` 표에 남고, 90일 동안 보관합니다. 남는 것은 실패 까닭과 Gemini가 안 된 까닭(예: `Gemini 429 RESOURCE_EXHAUSTED` = 무료 한도 넘음)입니다.
+  - Supabase 대시보드 → Table Editor → `runs`에서 보거나, `node dev/runs.mjs`로 봅니다.
+  - Vercel 대시보드의 Schedules 실행 기록에도 실패로 보입니다.
+
 ## 받는 것과 받지 않는 것
 
 - **받음:** 기기 무작위 번호, 연령대, 성별(둘 다 "답하지 않음" 가능), 한 끼 예산, 고른 메뉴 id, 집에 있는 재료 id, 즐겨찾기 켬·끔
@@ -44,7 +52,7 @@
 | `lib/stats.js` | 숫자 세기 |
 | `lib/messages.js` | 문장 쓰기 (정해 둔 문장 → Gemini가 다듬기, 숫자 바뀌면 버림) |
 | `lib/gemini.js` | Gemini API 호출 |
-| `lib/daily.js` | 하루 한 번: 읽기 → 세기 → 쓰기 → 저장 → 31일 지난 기록 지우기 |
+| `lib/daily.js` | 하루 한 번: 읽기 → 세기 → 쓰기 → 저장 → 31일 지난 기록 지우기 → 실행 기록 남기기. 오래된 문장 숨기기 |
 | `lib/store.js` | 저장소 (배포: Supabase, 시험: SQLite 파일) |
 | `schema.sql` | Supabase 표 만들기 (SQL Editor에서 한 번 실행) |
 | `lib/catalog.js` | 메뉴·재료 이름 사전 (앱의 `assets/sample.json`, `mobile/extra.json`) |
@@ -57,8 +65,9 @@
 ## 시험
 
 ```
-node --test test/stats.test.mjs   # 자동 시험 8개
+node --test test/stats.test.mjs   # 자동 시험 10개
 node dev/demo.mjs                 # 예시 데이터로 한 번 돌려 보기 (인터넷·돈 안 씀)
+node dev/runs.mjs                 # 최근 분석 실행 기록 (성공·실패·Gemini 까닭)
 ```
 
 ## 배포할 때 할 일 (승인 받은 뒤)
