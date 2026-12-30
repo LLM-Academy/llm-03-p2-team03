@@ -4,6 +4,8 @@
 
 `[가설]`은 추측, `[확인 필요]`는 확인하지 못한 것입니다. 가격과 열량에는 추정값과 예시 데이터가 섞여 있고, 레시피는 검수 전입니다.
 
+팀 공통 규칙은 [AGENTS.md](AGENTS.md)를 먼저 읽습니다.
+
 ## 써 보기
 
 - 인터넷 주소: https://mwohae-meokjang.vercel.app (고친 내용은 자동으로 반영되지 않습니다)
@@ -19,6 +21,12 @@
 | [명세](yujin/spec/spec.md) | 화면과 동작 |
 | [레시피 데이터](yujin/research/2026-12-28-recipe-data.md) | 레시피와 가격을 모은 방법 |
 | [자동 점검 기록](yujin/test/auto-check.md) | 계산 시험 결과 |
+| [팀 조사 노트](research/) | 함께 쓰는 조사 노트 |
+| [팀 공용 AI 스킬](.claude/skills/) | 조사 노트 작성, 분석 점검 |
+
+## 시장 조사
+
+부전시장 현장조사는 [필드워크 계획](yujin/fieldwork-plan.md)과 [조사표](yujin/data/market_survey.csv)를, 후기 수집은 [수집 기준](yujin/collection-rules.md)을 씁니다.
 
 ## 자료 다시 받기
 
