@@ -1,0 +1,15 @@
+{
+  "name": "mwohae-insights",
+  "private": true,
+  "type": "module",
+  "description": "뭐해먹장 이용 통계 에이전트 (jiwon)",
+  "scripts": {
+    "test": "node --test test/stats.test.mjs",
+    "demo": "node dev/demo.mjs"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "1.2.2",
+    "@vercel/schedules": "0.1.0",
+    "ai": "7.1.23"
+  }
+}

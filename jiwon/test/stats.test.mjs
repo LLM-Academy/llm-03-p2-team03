@@ -1,0 +1,57 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { clean } from "../lib/rules.js";
+import { computeStats, kstStart } from "../lib/stats.js";
+import { writeMessages, sameNumbers } from "../lib/messages.js";
+
+const catalog = { recipes: new Map([["R01", "두부 양파 덮밥"], ["R02", "김치볶음밥"]]), ingredients: new Map([["egg", "달걀"], ["tofu", "두부"]]) };
+const today = "2026-12-30", y = kstStart("2026-12-29");
+const plan = (device, at, extra = {}) => ({ at, device, kind: "plan", age: "20대", gender: "여성", meal_budget: 5000, recipes: ["R01"], have: ["egg"], ...extra });
+
+test("알레르기와 모르는 칸은 저장하지 않는다", () => {
+  const e = clean({ device: "abcd-1234", kind: "plan", recipes: ["R01"], allergies: ["달걀"], name: "홍길동", mealBudget: 5000 });
+  assert.deepEqual(Object.keys(e).sort(), ["age", "device", "gender", "have", "kind", "meal_budget", "recipes"]);
+});
+
+test("이상한 값은 거른다", () => {
+  assert.equal(clean({ device: "short", kind: "plan", recipes: ["R01"] }), null);
+  assert.equal(clean({ device: "abcd-1234", kind: "hack", recipes: ["R01"] }), null);
+  assert.deepEqual(clean({ device: "abcd-1234", kind: "plan", recipes: ["R01", "<b>"], age: "99대" }).recipes, ["R01"]);
+  assert.equal(clean({ device: "abcd-1234", kind: "plan", recipes: ["R01"], age: "99대" }).age, null);
+});
+
+test("연령·성별 묶음은 5명 미만이면 숨긴다", () => {
+  const four = [1, 2, 3, 4].map((i) => plan(`dev-000${i}`, y + 3600e3));
+  assert.equal(computeStats(four, catalog, today).budgets.length, 0);
+  const five = [...four, plan("dev-0005", y + 3600e3, { meal_budget: 7500 })];
+  assert.deepEqual(computeStats(five, catalog, today).budgets, [{ age: "20대", gender: "여성", n: 5, avg: 5500 }]);
+});
+
+test("같은 사람이 여러 번 짜도 한 명으로 센다, 오늘 기록은 어제에 넣지 않는다", () => {
+  const s = computeStats([plan("dev-0001", y + 1), plan("dev-0001", y + 2), plan("dev-0002", y + 3), plan("dev-0003", kstStart(today) + 5)], catalog, today);
+  assert.equal(s.yesterday.people, 2);
+  assert.equal(s.yesterday.topMenus[0].n, 2);
+});
+
+test("즐겨찾기를 껐으면 세지 않는다", () => {
+  const f = (device, kind, at) => ({ at, device, kind, recipes: ["R02"], have: [] });
+  const s = computeStats([f("dev-0001", "fav", y), f("dev-0001", "unfav", y + 9), f("dev-0002", "fav", y), f("dev-0003", "fav", y)], catalog, today);
+  assert.deepEqual(s.likes, [{ id: "R02", name: "김치볶음밥", n: 2 }]);
+});
+
+test("AI가 숫자를 바꾸면 버리고 정해 둔 문장을 쓴다", async () => {
+  const s = computeStats([plan("dev-0001", y), plan("dev-0002", y)], catalog, today);
+  const liar = async () => ({ text: JSON.stringify(["어제 300명이 식단을 짰대요!"]) });
+  const r = await writeMessages(s, { model: "test/model", generate: liar });
+  assert.equal(r.source, "template");
+  assert.match(r.messages[0].text, /어제 하루 2명/);
+  const good = async () => ({ text: JSON.stringify(["어제 2명이 식단을 짰어요~ 두부 양파 덮밥이 2명에게 인기!"]) });
+  assert.equal((await writeMessages(s, { model: "test/model", generate: good })).source, "ai");
+  assert.equal(sameNumbers("5,600원", "5600원이에요"), true);
+});
+
+test("AI 연결이 안 되면 그냥 정해 둔 문장 (돈 안 씀)", async () => {
+  const s = computeStats([plan("dev-0001", y)], catalog, today);
+  const r = await writeMessages(s, { model: "test/model", generate: async () => { throw new Error("free credits exhausted"); } });
+  assert.equal(r.source, "template");
+});
