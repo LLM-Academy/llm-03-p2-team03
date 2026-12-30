@@ -1,5 +1,5 @@
 // 예시(가짜) 사용자 60명의 기록. 기기 번호가 demo- 로 시작해서 진짜 기록과 구별된다.
-import { clean, AGES } from "../lib/rules.js";
+import { clean, AGES } from "../supabase/functions/_shared/rules.js";
 
 export async function seedSample(store, catalog, now) {
   let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31); // 매번 같은 결과

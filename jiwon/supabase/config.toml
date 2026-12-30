@@ -1,0 +1,15 @@
+# Supabase CLI 설정 (jiwon). 세 함수 모두 앱이 로그인 없이 부르므로 JWT 검사를 끈다.
+# 대신 받는 값은 rules.js가 검사하고, 분석은 하루 한 번만 계산한다(handlers.js).
+project_id = "mwohae-stats"
+
+[functions.events]
+verify_jwt = false
+import_map = "./functions/import_map.json"
+
+[functions.insights]
+verify_jwt = false
+import_map = "./functions/import_map.json"
+
+[functions.daily-insights]
+verify_jwt = false
+import_map = "./functions/import_map.json"
