@@ -12,8 +12,11 @@ const batchim = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c
 const josa = (w, a, b) => w + (batchim(w) ? a : b), ro = (w) => w + (batchim(w) && batchim(w) !== 8 ? "으로" : "로");
 let D = null, N = null, S = null, planned = null, result = null, now = { n: "welcome" }, leaveView = null, toastTimer = 0;
 let favs = []; try { favs = JSON.parse(localStorage.getItem("mwohae-favs")) || []; } catch { favs = []; }
+// 나이대와 익명 통계(jiwon/client/mwohae-stats.js). 그 파일이 없어도 앱은 그대로 돈다.
+const Stats = window.MwohaeStats || { AGES: [], profile: () => ({ age: null, share: false, asked: true }), setProfile() {}, stopSharing() {}, plan() {}, fav() {}, insights: async () => ({ messages: [] }) };
+const AGE = 10, ageNow = () => { const p = Stats.profile(); return { age: p.age || "", share: !!p.share, askAge: !p.asked && Stats.AGES.length > 0 }; };
 
-const blank = () => ({ adults: 1, kids: 0, days: [], meals: [], themes: [], noTheme: false, dropped: [], asked: 0, budget: 30000, tools: [], maxMinutes: 30, diet: null, allergies: [], noAllergy: false, allergyText: "", dislikes: [], base: D.delivery_base.price, slots: [], prices: {}, soldOut: [], bought: {}, have: [], pantry: D.seasonings.map((s) => s.seasoning_id), cooked: {}, finished: false, paid: null });
+const blank = () => ({ adults: 1, kids: 0, days: [], meals: [], themes: [], noTheme: false, dropped: [], asked: 0, budget: 30000, tools: [], maxMinutes: 30, diet: null, allergies: [], noAllergy: false, allergyText: "", dislikes: [], base: D.delivery_base.price, slots: [], prices: {}, soldOut: [], bought: {}, have: [], pantry: D.seasonings.map((s) => s.seasoning_id), cooked: {}, finished: false, paid: null , ...ageNow() });
 
 // 글자는 모두 textContent로 넣어, 입력한 말이 화면 코드로 실행되지 않게 한다.
 function h(tag, attrs, ...kids) {
@@ -56,7 +59,9 @@ function countUp(el) {
 }
 
 /* ---------- 화면 옮기기: 휴대폰의 뒤로 가기 단추도 앱 안에서 움직인다 ---------- */
-const TABS = ["home", "shop", "recipes", "journal"], TAB = { home: ["calendar", "이번 식단"], shop: ["spark", "부전시장 장보기"], recipes: ["chef", "레시피"], journal: ["clip", "기록"] };
+const TABS = ["home", "shop", "recipes", "trend", "journal"], TAB = { home: ["calendar", "이번 식단"], shop: ["spark", "부전시장 장보기"], recipes: ["chef", "레시피"], trend: ["chart", "요즘 뭐해먹장"], journal: ["clip", "기록"] };
+// 아이콘 아래 작은 이름. 무엇을 가리키는지 바로 알 수 있게
+const TAB_NAME = { home: "식단", shop: "장보기", recipes: "레시피", trend: "요즘", journal: "기록" };
 function go(n, a, replace) {
   way = n === "building" ? "" : TABS.includes(n) && (now.n === "building" || TABS.includes(now.n)) ? "in-tab" : "in-push";
   now = { n, a }; closeSheet(); toastBox.hidden = true;
@@ -85,7 +90,7 @@ function render(keep) {
 const again = () => render(true);
 // 단추는 한 번만 만들고, 노란 동그라미가 고른 자리로 미끄러진다.
 function drawTabs() {
-  if (!tabs.childElementCount) tabs.append(h("i", { class: "tab-dot", "aria-hidden": "true" }), ...TABS.map((n) => { const [i, label] = TAB[n], b = act("tab-" + n, "tab", () => go(n), icon(i)); b.setAttribute("aria-label", label); b.title = label; return b; }));
+  if (!tabs.childElementCount) tabs.append(h("i", { class: "tab-dot", "aria-hidden": "true" }), ...TABS.map((n) => { const [i, label] = TAB[n], b = act("tab-" + n, "tab", () => go(n), icon(i), h("small", { class: "tab-name", "aria-hidden": "true" }, TAB_NAME[n])); b.setAttribute("aria-label", label); b.title = label; return b; }));
   tabs.style.setProperty("--at", TABS.indexOf(now.n));
   for (const b of tabs.querySelectorAll(".tab")) if (b.id === "tab-" + now.n) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
 }
@@ -105,7 +110,7 @@ function closeSheet() { if (sheet.hidden) return; if (!calm()) sheetGone(); shee
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeSheet(); });
 
 /* ---------- 저장한 설정: 거의 안 바뀌는 답만 이 기기에 둔다. 사용자가 고를 때만 저장한다 ---------- */
-const KEEP = "mwohae-setup", USUAL = [9, 8, 0, 5, 6], WEEK = [1, 2, 3, 7, 4];
+const KEEP = "mwohae-setup", USUAL = [9, 8, 0, 5, 6], WEEK = [1, 2, 3, 7, AGE, 4];
 const KEPT = ["adults", "kids", "tools", "maxMinutes", "diet", "allergies", "noAllergy", "allergyText", "dislikes", "base", "days", "meals", "budget"];
 // 양념은 없는 것을 적어 둔다. 나중에 양념 목록이 늘어도 새 양념은 처음처럼 켜져 있다.
 function saveSetup() {
@@ -237,14 +242,25 @@ const ASK = [
     h("p", { class: "lbl" }, "이런 재료도 뺄 수 있어요"), h("div", { class: "grid3" }, DISLIKE.map((d) => pick("small", S.dislikes.includes(d.name), () => { S.dislikes = toggle(S.dislikes, d.name); S.noAllergy = false; }, ing(d.ids[0]), h("b", {}, d.name)))),
     h("label", { for: "allergyText", class: "lbl" }, "목록에 없으면 직접 쓰세요"), h("input", { id: "allergyText", class: "field", maxlength: 60, value: S.allergyText, placeholder: "예: 키위", oninput: (e) => { S.allergyText = e.target.value; if (S.allergyText.trim() && S.noAllergy) { S.noAllergy = false; app.querySelector(".pick.row").setAttribute("aria-pressed", "false"); } drawNext(); } }),
     S.allergies.includes("아황산류") && h("p", { class: "card alert", role: "alert" }, "아황산류는 재료 이름만으로 걸러 내지 못합니다. 포장 표시를 확인하세요."), safety(), about("위 칸의 재료는 양념까지 살펴 뺍니다. '이런 재료도'에서 고른 것은 장 볼 재료만 빼고, 양념 속에 든 것은 거르지 못합니다.", "추천은 안전을 보증하지 않습니다.", "못 먹는 것은 설정 저장을 고를 때만 이 기기에 저장합니다. 밖으로 보내지 않습니다.")] },
+  // 10. 나이대: 처음 한 번만 묻는다. 고르지 않아도 넘어간다. 나중에 첫 화면 소식 카드에서 고친다.
+  { q: "나이대를 알려 주세요", ok: () => true, body: () => { Stats.setProfile({ asked: true }); return ageBody(); } },
 ];
+// 나이대와 익명 통계 고르기. 질문(10)과 첫 화면 소식 창에서 함께 쓴다.
+function ageBody(redraw = again) {
+  const save = () => Stats.setProfile({ age: S.age || null, share: S.share, asked: true });
+  const choose = (a) => { const b = btn("pill", () => { S.age = S.age === a ? "" : a; save(); redraw(); }, a); b.setAttribute("aria-pressed", String(S.age === a)); return b; };
+  const share = btn("pick row keep", () => { S.share = !S.share; if (!S.share) Stats.stopSharing(); save(); redraw(); }, h("span", { class: "grow" }, h("b", {}, "익명 통계에 보태기"), h("small", {}, "고른 메뉴, 집에 있는 재료, 한 끼 예산, 나이대를 이름 없이 보냅니다")), mark());
+  share.id = "share"; share.setAttribute("aria-pressed", String(S.share));
+  return [h("p", { class: "hint" }, "비슷한 나이대가 한 끼에 얼마를 쓰는지 알려 드려요. 말하고 싶지 않으면 고르지 않고 넘어가세요."), h("div", { class: "pills", id: "ages" }, Stats.AGES.map(choose)), share,
+    about("나이대는 5명 넘게 모인 나이대의 평균만 보여 줄 때 씁니다.", "알레르기, 못 먹는 것, 이름, 위치는 보내지 않습니다.", "보태기는 처음에 꺼져 있습니다. 끄면 이 기기의 익명 번호도 지우고, 이미 보낸 기록은 31일 뒤 지워집니다.")];
+}
 // 당기는 맛(3)은 끼니가 딱 하나일 때만 묻는다. 디저트는 끼니로 세지 않는다.
-const oneMeal = (s = S) => s.days.length * s.meals.filter((m) => m !== SWEET).length === 1, tasteOk = (s) => (i) => i !== 3 || oneMeal(s), weekly = (s = S) => WEEK.filter(tasteOk(s));
+const oneMeal = (s = S) => s.days.length * s.meals.filter((m) => m !== SWEET).length === 1, tasteOk = (s = S) => (i) => (i !== 3 || oneMeal(s)) && (i !== AGE || s.askAge), weekly = (s = S) => WEEK.filter(tasteOk(s));
 const dropTaste = () => { if (!oneMeal()) { S.themes = []; S.noTheme = false; } };
 // 묻는 순서. 예산(4)은 다른 답을 모두 알아야 충분한지 말할 수 있어 맨 끝에 묻는다.
 const ORDER = [...ASK.keys()].filter((i) => i !== 4).concat(4);
 // 질문마다 옆에 붙는 마스코트. ASK와 순서가 같다.
-const BUDDY = ["ssalnyang-1", "pyogo-2", "ssalnyang-6", "ssalnyang-5", "jangjji-2", "ssalnyang-4", "ssalnyang-3", "pyogo-1", "jangjji-3", "pyogo-3"];
+const BUDDY = ["ssalnyang-1", "pyogo-2", "ssalnyang-6", "ssalnyang-5", "jangjji-2", "ssalnyang-4", "ssalnyang-3", "pyogo-1", "jangjji-3", "pyogo-3", "jangjji-1"];
 let drawNext = () => {};
 // 저장한 설정을 불러왔으면 매주 바뀌는 것만 묻는다.
 const asking = () => S.short ? weekly() : ORDER.filter(tasteOk()), editAll = () => { S.short = false; go("ask", 0); };
@@ -273,7 +289,42 @@ function viewWelcome() {
   return { cls: "welcome", body: [h("div", { class: "logo" }, h("img", { src: "./stickers/logo.jpg", alt: "뭐해먹장", width: 900, height: 900 })), h("div", { class: "crew" }, scrap("jangjji-1", "memo"), scrap("ssalnyang-main", "plaid"), scrap("pyogo-1", "dot")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
     h("footer", { class: "foot" }, result && result.menu.length > 0 && act("resume", "ghost wide", () => go("home"), "보던 식단으로 돌아가기"), kept ? [act("load", "primary", () => go("usual"), "저장한 설정 불러오기"), h("div", { class: "two" }, fresh("text", "처음부터 고르기"), act("demo", "text", demo, "예시로 보기"))] : [fresh("primary", "식단 짜러 가기"), h("div", { class: "two" }, act("load", "text", noSetup, "설정 불러오기"), act("demo", "text", demo, "예시로 보기"))])] };
 }
-function demo() { S = blank(); Object.assign(S, { days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"] }); build(); }
+// '요즘' 탭과 가계부 또래 비교: 분석 에이전트(jiwon)가 하루 한 번 익명 기록으로 만든 결과. 받지 못했거나 없으면 보이지 않는다.
+let newsCache = null, newsWait = null;
+const loadNews = () => newsWait || (newsWait = Stats.insights().then((d) => (newsCache = d || { messages: [] })));
+const myAge = () => Stats.profile().age;
+// 예산 문장은 내 나이대 것만 보인다.
+const myNews = () => ((newsCache && newsCache.messages) || []).filter((m) => m.kind !== "budget" || (m.group && m.group.age === myAge()));
+const newsSay = (kind) => myNews().find((m) => m.kind === kind);
+function openAge() {
+  Object.assign(S, ageNow()); const box = h("div", {}), set = () => { box.replaceChildren(...ageBody(set)); if (now.n === "trend" || now.n === "journal") render(true); };
+  box.replaceChildren(...ageBody(set)); openSheet("나이대와 통계 보태기", box);
+}
+function viewTrend() {
+  if (!newsCache) loadNews().then(() => { if (now.n === "trend") render(true); });
+  const top = header("요즘 뭐해먹장", scrap("jangjji-2"));
+  const set = act("trend-age", "ghost wide", openAge, "나이대·통계 보태기 설정"), d = newsCache && newsCache.data;
+  const wrap = (...kids) => ({ cls: "trend", body: [top, ...kids] });
+  if (!newsCache) return wrap(h("p", { class: "center hint" }, "소식을 불러오는 중입니다."));
+  if (!d) return wrap(h("div", { class: "card", id: "trend-empty" }, h("b", {}, "아직 모인 소식이 없어요"), h("small", {}, "익명 통계에 보태 주시면 하루 한 번 모아서 보여 드려요.")), set);
+  const age = myAge(), mine = d.budgets.find((b) => b.age === age), max = Math.max(...d.budgets.map((b) => b.avg), 1), [, mm, dd] = newsCache.day.split("-");
+  const said = (kind) => { const m = newsSay(kind); return m && m.ai && h("p", { class: "said" }, m.text); }; // 정해 둔 문장은 제목과 같은 말이라 AI가 다듬었을 때만
+  const tile = (r, i, note) => h("button", { type: "button", class: `tilecard ${tone(i + 2)}`, "data-card": r.recipe_id, onclick: () => go("recipe", { id: r.recipe_id }) }, h("span", { class: "line" }, plate(r)), h("span", { class: "line" }, h("span", { class: "grow" }, h("b", {}, r.name), note && h("small", {}, note))));
+  const liked = d.likes.map((x) => [recipe(x.id), x.n]).filter(([r]) => r), first = d.have[0];
+  const uses = first ? D.recipes.filter((r) => r.ingredients.some((g) => g.ingredient_id === first.id) && (!result || !blockedWhy(r))).sort((a, b) => a.minutes - b.minutes).slice(0, 2) : [];
+  return wrap(
+    d.yesterday.people > 0 && h("div", { class: "card tone sun", id: "trend-yesterday" }, h("small", {}, "어제 소식"), h("b", {}, newsSay("yesterday") ? newsSay("yesterday").text : `${d.yesterday.people}명이 식단을 짰어요`)),
+    h("section", { id: "trend-budget" }, h("h2", {}, "나이대별 한 끼 예산"),
+      mine ? h("div", { class: "card", id: "my-budget" }, h("small", {}, `${age} 평균`), h("strong", {}, won(mine.avg)), h("small", {}, `${mine.n}명 · ${d.windows.budgets} · 추정`))
+        : age ? h("p", { class: "hint" }, `아직 ${josa(age, "은", "는")} 5명이 안 모였어요. 5명이 넘으면 보여 드려요.`) : act("pick-age", "ghost wide", openAge, "내 나이대 고르고 비교하기"),
+      d.budgets.length ? d.budgets.map((b) => h("div", { class: "meter fill" + (b.age === age ? " me" : "") }, h("i", { style: `width:${b.avg / max * 100}%` }), h("span", { class: "grow" }, b.age), h("b", {}, won(b.avg)))) : h("p", { class: "hint" }, "아직 5명 넘게 모인 나이대가 없어요.")),
+    liked.length > 0 && h("section", { id: "trend-likes" }, h("h2", {}, "요즘 좋아요가 많은 메뉴"), said("likes"), h("div", { class: "grid2" }, liked.map(([r, n], i) => tile(r, i, `하트 ${n}명`)))),
+    d.have.length > 0 && h("section", { id: "trend-have" }, h("h2", {}, "냉장고에 가장 많이 있는 재료"), said("have"),
+      h("div", { class: "have-top" }, d.have.map((x, i) => h("div", { class: "card line" }, h("b", { class: "rank" }, `${i + 1}`), ing(x.id), h("b", { class: "grow" }, x.name), h("small", {}, `${x.n}명`)))),
+      uses.length > 0 && [h("p", { class: "lbl" }, `${ro(first.name)} 만드는 메뉴`), h("div", { class: "grid2" }, uses.map((r, i) => tile(r, i + 3, `${r.minutes}분`)))]),
+    h("p", { class: "hint", id: "trend-basis" }, `뭐해먹장 이용자가 익명으로 보탠 기록을 하루 한 번 셉니다(${+mm}월 ${+dd}일 분석). 사람 수는 기기 수, 예산은 평균(추정)입니다.${newsCache.source === "ai" ? " 문장은 AI(Gemini)가 다듬었습니다." : ""}`), set);
+}
+function demo() { S = blank(); Object.assign(S, { demo: true, days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"] }); build(); }
 
 /* ---------- 2. 식단 짜기 ---------- */
 const cond = () => {
@@ -329,7 +380,9 @@ function build() {
   dropTaste();
   if (S.keep) { S.keep = false; if (!saveSetup()) setTimeout(() => toast(KEEP_FAIL), 100); }
   Object.assign(S, RESET(), { cooked: {}, finished: false, paid: null }); makeSlots(); S.asked = S.slots.filter((s) => s.m !== SWEET).length;
-  result = solve().result; result.menu = byKind(result.menu, spread); planned = S; go("building");
+  result = solve().result; result.menu = byKind(result.menu, spread); planned = S;
+  if (!S.demo && result.menu.length) Stats.plan(S.budget / mealCount() / people(), result.menu.map((r) => r.recipe_id), S.have); // 보태기를 켰을 때만 보낸다
+  go("building");
 }
 /* ---------- 2-1. 한 끼 추천: 점수가 높은 메뉴를 하나씩 보여 준다 ---------- */
 // 점수 계산은 Planner.rank. 끼니 메뉴만 본다(디저트 제외).
@@ -382,7 +435,8 @@ const savings = () => Planner.savings(S.base, mains(), people(), S.finished && S
 // 아낀 금액은 형광펜으로 칠해 가장 크게 보인다. 더 든 때도 똑같은 크기로 알린다.
 const savedText = (v) => { const n = h("mark", { class: v < 0 ? "over" : "", "data-up": "" }, won(Math.abs(v))); return v > 0 ? [n, S.finished ? " 더 아꼈어요" : " 아껴요"] : v < 0 ? (S.finished ? ["이번에는 ", n, " 더 들었어요"] : [n, " 더 들어요"]) : ["금액이 같아요"]; };
 const saveTag = (cost, i) => { if (isSweet(result.menu[i])) return null; const v = Math.round(S.base * people() - cost); return h("span", { class: "save" + (v < 0 ? " over" : ""), "data-save": v }, v < 0 ? `배달보다 ${won(-v)} 더` : `배달보다 ${won(v)} ↓`); };
-const header = (title, emo, side) => h("header", { class: "top" }, h("h1", { class: "grow" }, title, emo && h("span", { "aria-hidden": "true" }, emo)), side);
+// 탭 화면 제목 줄. 왼쪽 화살표는 휴대폰의 뒤로 가기와 똑같이 움직인다.
+const header = (title, emo, side) => h("header", { class: "top" }, h("button", { type: "button", class: "round top-back", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), h("h1", { class: "grow" }, title, emo && h("span", { "aria-hidden": "true" }, emo)), side);
 const unknown = () => result.unknown.length > 0 && h("p", { class: "card alert", role: "alert" }, `"${result.unknown.join(", ")}" 항목은 재료표에 없는 말이라 걸러 내지 못했습니다. 재료를 직접 확인하세요.`);
 function empty() {
   const why = {}; result.blocked.forEach((b) => { const k = b.why.replace(/ \(.*/, ""); why[k] = (why[k] || 0) + 1; });
@@ -465,6 +519,17 @@ function slider(box) {
   return [box, rail];
 }
 // 월 리포트. 한 달치는 예시 기록이고, 지금 식단의 값은 칸마다 맨 아래에 따로 적는다.
+// 가계부 한 칸: 내가 잡은 한 끼 예산과 또래(같은 나이대)가 잡은 한 끼 예산 평균. 분석 에이전트(jiwon) 결과
+function peers() {
+  if (!newsCache) { loadNews().then(() => { if (now.n === "journal") render(true); }); return null; }
+  const d = newsCache.data; if (!d) return null;
+  const age = myAge(), g = d.budgets.find((b) => b.age === age), me = S.budget / mealCount() / people(), max = Math.max(me, g ? g.avg : 0, 1);
+  const bar = (cls, n, v) => h("div", { class: "meter fill " + cls }, h("i", { style: `width:${v / max * 100}%` }), h("span", { class: "grow" }, n), h("b", {}, won(Math.round(v / 100) * 100)));
+  return h("div", { id: "peers" }, h("p", { class: "lbl" }, "또래는 한 끼에 얼마를 잡을까?"),
+    !age ? act("pick-age", "ghost wide", openAge, "내 나이대 고르고 비교하기")
+      : !g ? h("p", { class: "hint" }, `아직 ${josa(age, "은", "는")} 5명이 안 모였어요. 5명이 넘으면 보여 드려요.`)
+      : [bar("me", "내가 잡은 한 끼 예산", me), bar("peer", `${age} 평균`, g.avg), h("p", { class: "hint" }, `${g.n}명 · ${d.windows.budgets} · 뭐해먹장 이용자가 익명으로 보탠 예산의 평균(추정)입니다. 실제로 쓴 돈이 아니라 처음에 잡은 예산입니다.`)]);
+}
 function viewJournal() {
   const ex = D.monthly_example, m = Planner.monthly(S.base, ex.people, ex.weeks);
   const chart = (cls, label, vals, text) => { const max = Math.max(...vals, 1); return [h("p", { class: "lbl" }, label), h("ol", { class: "weeks " + cls }, vals.map((v, i) => h("li", {}, h("b", {}, text(v)), h("i", { style: `height:${v / max * 96}px` }), h("span", {}, ex.weeks[i].week))))]; };
@@ -475,6 +540,7 @@ function viewJournal() {
     h("section", { class: "panel journal", id: "month", "data-saved": m.saved }, h("div", { class: "line" }, scrap("jangjji-5"), h("div", { class: "grow" }, h("h2", {}, "가계부"), h("small", {}, `이번 달 ${m.meals}끼 장보기`))),
       h("strong", { class: "big" }, h("small", {}, "배달보다"), h("mark", { class: m.saved < 0 ? "over" : "", "data-up": "" }, won(Math.abs(m.saved))), m.saved < 0 ? " 더 들었어요" : " 아꼈어요"),
       meter("deliv", "배달했다면", m.delivery), meter("market", "장보기로 쓴 돈", m.cost), chart("minty", "주마다 장보기로 쓴 돈 (원)", m.weeks.map((w) => w.cost), (v) => v.toLocaleString("ko-KR")),
+      on && peers(),
       on && mine("saved", S.finished ? "이번 장보기로 쓴 돈" : "이번 예상 장보기", `${won(sv.cost)}, ${sv.saved < 0 ? `${won(-sv.saved)} 더 ${S.finished ? "들었어요" : "들어요"}` : `${won(sv.saved)} ${S.finished ? "아꼈어요" : "아껴요"}`}`, "saved")),
     about(`배달 한 끼 ${won(S.base)} × ${m.meals}끼 − 장보기 ${won(m.cost)}. ${ex.people}인 기준이며 쌀과 양념값은 빠져 있습니다.`, on && priceNote())] };
 }
@@ -502,7 +568,7 @@ function martCard() {
 }
 
 /* ---------- 4. 레시피 ---------- */
-function heart(r) { const on = favs.includes(r.recipe_id), b = h("button", { type: "button", class: "round fav", "aria-pressed": String(on), "aria-label": `${r.name} 즐겨찾기`, onclick: () => { favs = toggle(favs, r.recipe_id); try { localStorage.setItem("mwohae-favs", JSON.stringify(favs)); } catch { /* 저장이 막힌 브라우저에서는 이번에만 기억한다 */ } b.setAttribute("aria-pressed", String(favs.includes(r.recipe_id))); pop(b); } }, icon("heart")); return b; }
+function heart(r) { const on = favs.includes(r.recipe_id), b = h("button", { type: "button", class: "round fav", "aria-pressed": String(on), "aria-label": `${r.name} 즐겨찾기`, onclick: () => { favs = toggle(favs, r.recipe_id); Stats.fav(r.recipe_id, favs.includes(r.recipe_id)); try { localStorage.setItem("mwohae-favs", JSON.stringify(favs)); } catch { /* 저장이 막힌 브라우저에서는 이번에만 기억한다 */ } b.setAttribute("aria-pressed", String(favs.includes(r.recipe_id))); pop(b); } }, icon("heart")); return b; }
 let filter = "맞는 메뉴";
 const blockedWhy = (r) => { const w = Planner.blockReason(r, D, cond()); if (w) { const off = DISLIKE.find((d) => S.dislikes.includes(d.name) && r.ingredients.some((x) => d.ids.includes(x.ingredient_id))); return / 뺌$/.test(w) && off ? `${off.name} 뺌` : w; } return null; };
 // 화면에서 나누는 종류. 레시피의 style을 쓰되, 면과 빵, 밥은 이름으로 먼저 가른다. 앞에서부터 처음 맞는 종류에 넣는다.
@@ -679,7 +745,7 @@ function addSheet() {
 
 // 컴퓨터에서 볼 때만 시안처럼 시계를 보인다. 휴대폰은 자기 시계가 있다.
 const clockTick = () => { const d = new Date(); $("#clock").textContent = `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; }; clockTick(); setInterval(clockTick, 10000);
-const VIEWS = { pick: viewPick, plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
+const VIEWS = { trend: viewTrend, pick: viewPick, plan: viewPlan, journal: viewJournal, welcome: viewWelcome, ask: (i) => viewAsk(i), fix: (i) => viewAsk(i, true), usual: viewUsual, building: viewBuilding, home: viewHome, saved: viewSaved, recipes: viewRecipes, recipe: viewRecipe, cook: viewCook, shop: viewShop };
 const load = (u) => fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.json(); });
 Promise.all([load("../assets/sample.json"), load("./nutrition.json"), load("./extra.json")]).then(([d, n, x]) => {
   N = { ...n, foods: { ...x.foods, ...n.foods } }; const own = new Set(d.ingredients.map((i) => i.ingredient_id)), night = x.nights.map((r) => ({ level: "처음", servings: 1, review: "팀이 만들어 보기 전 초안", ...r, fits: r.fits || ["night"], themes: THEME.filter((t) => t[3](r, x)).map((t) => t[0]) }));

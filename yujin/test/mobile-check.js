@@ -30,9 +30,11 @@ async function session(w, flow) {
   const goBack = async () => { await js("history.back()"); await sleep(150); };
   for (const d of ["Page", "Runtime", "Log"]) await send(d + ".enable");
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: w === 320 ? 640 : 844, deviceScaleFactor: 2, mobile: true });
+  // 나이대 질문은 처음 한 번만 나온다. '나이' 갈래 말고는 이미 답한 사용자로 시작해 질문 수가 그대로다.
+  if (flow !== "나이") await send("Page.addScriptToEvaluateOnNewDocument", { source: `try{if(!localStorage.getItem("mwohae-profile"))localStorage.setItem("mwohae-profile",'{"asked":true}')}catch(e){}` });
   await send("Page.navigate", { url }); for (let i = 0; i < 60 && !(await js(`!!document.querySelector("#start")`)); i++) await sleep(100);
 
-  try { await ({ 질문: asks, 예시: trip, 추가: extras, 저장: keeps })[flow]({ w, js, click, say, txt, num, look, settle, home, goBack, send, server }); } catch (e) { ok(w, `${flow} 시험 중단`, false, e.message); await shot("중단-" + flow); }
+  try { await ({ 질문: asks, 예시: trip, 추가: extras, 저장: keeps, 나이: ages })[flow]({ w, js, click, say, txt, num, look, settle, home, goBack, send, server }); } catch (e) { ok(w, `${flow} 시험 중단`, false, e.message); await shot("중단-" + flow); }
   const real = errors.filter((e) => !/ERR_CONNECTION_REFUSED/.test(e)); ok(w, `${flow}: 콘솔 오류·404 0건`, !real.length, real.join(" / ")); ws.close(); server.closeAllConnections(); server.close();
 }
 
@@ -175,7 +177,7 @@ async function trip({ w, js, click, say, txt, num, look, settle, home, goBack, s
   await click("[data-card]"); await goBack(); ok(w, "종류: 레시피를 보고 돌아와도 펼친 채로 있음", await js(`document.querySelector('[data-cat="국·찌개"]').getAttribute("aria-expanded")==="true"`)); await click('[data-cat="국·찌개"]'); ok(w, "종류: 다시 누르면 접힘", !(await js(`!!document.querySelector("[data-card]")`))); await click('[data-cat="밥"]');
   await click("#cards [data-card]"); await click(".cover .fav"); await goBack(); await say("즐겨찾기"); await look("24e-즐겨찾기"); ok(w, "즐겨찾기도 종류로 나뉘고 검색칸은 전부에만 있음", await js(`document.querySelectorAll("[data-card]").length===1&&document.querySelectorAll("#cards h2").length===1&&!document.querySelector("#search")`)); await say("맞는 메뉴");
   await click("#tab-home"); await js("app.scrollTop=0"); await click("#to-first"); await look("24f-첫화면으로"); ok(w, "집 모양 → 첫 화면", await js(`now.n==="welcome"&&!!document.querySelector("#resume")`)); await click("#start"); await goBack(); await click("#resume"); ok(w, "새로 고르다 그만둬도 보던 식단이 그대로", (await js(`document.querySelectorAll("[data-recipe]").length`)) === 3 && (await js("S.slots.length")) === 3); await click("#go-shop"); ok(w, "장보러 가기 → 부전시장 장보기", (await txt("h1")).includes("부전시장 장보기"));
-  ok(w, "아래 탭은 넷, 내린 값 없음", (await js(`[...document.querySelectorAll("#tabs button")].map(b=>b.title).join()`)) === "이번 식단,부전시장 장보기,레시피,기록");
+  ok(w, "아래 탭은 다섯(요즘 포함), 내린 값 없음", (await js(`[...document.querySelectorAll("#tabs button")].map(b=>b.title).join()`)) === "이번 식단,부전시장 장보기,레시피,요즘 뭐해먹장,기록");
   await click("#tab-shop"); await look("26-장보기"); const before = await num("#total"), first = await js(`document.querySelector("[data-home]").dataset.home`);
   await click(`[data-home=${first}]`); ok(w, "집에 있어요 → 목록과 총액에서 빠짐", (await num("#total")) < before && !(await js(`!!document.querySelector("[data-item=${first}]")`))); await click(".chipb"); ok(w, "다시 넣으면 총액이 돌아옴", (await num("#total")) === before);
   await js(`document.querySelector("#market-map").scrollIntoView({block:"start",behavior:"instant"})`); await look("26a-통합지도"); ok(w, "통합 지도가 체크리스트 위에 펼쳐져 있고 품목 이름이 보임", await js(`(()=>{const m=document.querySelector("#market-map"),t=[...m.querySelectorAll(".group")].map(e=>e.textContent).join();return m.open&&Market.groups.every(g=>t.includes(g))&&m.getBoundingClientRect().bottom<=document.querySelector("[data-item]").getBoundingClientRect().top})()`)); await click("#market-map summary"); await click(".tick"); ok(w, "통합 지도: 접으면 목록을 눌러도 접힌 채로", await js(`!document.querySelector("#market-map").open`)); await click(".tick"); await click("#market-map summary"); ok(w, "핀은 재료 이름 바로 옆", await js(`[...document.querySelectorAll("[data-where]")].every(p=>{const a=p.closest(".irow").querySelector(".name b"),r=document.createRange();r.selectNodeContents(a);const t=r.getBoundingClientRect(),i=p.querySelector("svg").getBoundingClientRect();return i.left>=t.right-1&&i.left-t.right<30&&i.top<t.bottom})`)); const lit = () => js(`[...new Set([...document.querySelectorAll("[data-on]")].map(e=>e.dataset.alley))].sort().join()`), every = await lit(); await click('[data-where="onion"]'); await sleep(600); await look("26b-양파만");
@@ -213,10 +215,44 @@ async function trip({ w, js, click, say, txt, num, look, settle, home, goBack, s
   ok(w, "서버를 꺼도 앱이 다시 열림", await js(`!!document.querySelector("#start")`), `${late}ms`); await click("#demo"); await home(); ok(w, "서버를 꺼도 식단을 짬", (await js("result.total")) === 14077);
 }
 
+// 5. 나이대 질문과 첫 화면 소식 (jiwon 통계)
+async function ages({ w, js, click, txt, look }) {
+  const prof = () => js(`JSON.parse(localStorage.getItem("mwohae-profile")||"null")`), sent = [];
+  ok(w, "처음 쓰는 사람에게 나이대를 예산 바로 앞에서 물음", await js(`(()=>{const l=asking();return l.includes(10)&&l.indexOf(10)===l.length-2})()`));
+  await js(`go("ask",10)`); await look("50-나이대");
+  ok(w, "나이대 다섯, 보태기는 꺼져 있음, 안 골라도 넘어감", (await js(`document.querySelectorAll("#ages .pill").length`)) === 5 && (await js(`document.querySelector("#share").getAttribute("aria-pressed")`)) === "false" && !(await js(`document.querySelector("#next").disabled`)));
+  ok(w, "화면을 본 것만으로 다음에는 묻지 않음", (await prof()).asked === true && !(await js(`(S=blank(),asking().includes(10))`)));
+  await js(`go("ask",10)`); await js(`[...document.querySelectorAll("#ages .pill")].find(b=>b.textContent==="20대").click()`); await click("#share");
+  const p = await prof(); ok(w, "고른 나이대와 보태기가 이 기기에 남음", p.age === "20대" && p.share === true, JSON.stringify(p));
+  ok(w, "성별은 묻지 않음", !(await txt("#app")).includes("성별"));
+  await js(`window.__api=[];const f=window.fetch;window.fetch=(u,o)=>{if(String(u).includes("/api/"))__api.push(u);return f(u,o)};Stats.plan(5000,["R01"],["egg"]);Stats.fav("R01",true)`);
+  ok(w, "내 컴퓨터에서 열면 /api로 보내지 않음", (await js(`__api.length`)) === 0);
+  const fake = `{day:"2026-12-31",source:"template",messages:[{kind:"yesterday",text:"어제 하루 21명이 식단을 짰어요. 두부 양파 덮밥이 14명에게 골라졌어요!",basis:"12월 30일"},{kind:"likes",text:"요즘 좋아요가 많은 메뉴는 두부 양파 덮밥이에요.",basis:"최근 7일"},{kind:"have",text:"냉장고에 가장 많이 있는 재료는 달걀이에요.",basis:"최근 7일"},{kind:"budget",group:{age:"20대"},text:"20대는 한 끼 예산을 보통 4,900원으로 잡아요.",basis:"최근 30일 15명"},{kind:"budget",group:{age:"30대"},text:"30대는 한 끼 예산을 보통 5,100원으로 잡아요.",basis:"최근 30일 19명"}],data:{yesterday:{day:"2026-12-30",people:21,meals:60,topMenus:[]},likes:[{id:"R01",name:"두부 양파 덮밥",n:6},{id:"R02",name:"x",n:3}],have:[{id:"egg",name:"달걀",n:22},{id:"kimchi",name:"김치",n:15}],budgets:[{age:"20대",n:15,avg:4900},{age:"30대",n:19,avg:5100}],windows:{budgets:"최근 30일"}}}`;
+  await js(`newsCache=${fake};go("welcome")`);
+  ok(w, "첫 화면에는 통계 카드가 없음", !(await js(`!!document.querySelector("#news,.news")`)));
+  await js(`demo()`); for (let i = 0; i < 80 && !(await js(`!!document.querySelector("#go-shop,#fix")`)); i++) await js("new Promise(r=>setTimeout(r,100))");
+  await js(`newsCache=${fake}`); await click("#tab-journal"); await look("51-가계부-또래");
+  ok(w, "가계부에 내 한 끼 예산과 20대 평균", (await txt("#peers")).includes("내가 잡은 한 끼 예산") && (await txt("#peers")).includes("20대 평균") && (await txt("#peers")).includes("5,100원") === false && (await txt("#peers")).includes("4,900원") && (await txt("#peers")).includes("추정"));
+  await js(`Stats.setProfile({age:null});render(true)`); ok(w, "나이대를 안 고르면 가계부에서 고르라고 권함", await js(`!!document.querySelector("#peers #pick-age")`));
+  await click("#pick-age"); await look("52-나이대설정"); await js(`[...document.querySelectorAll("#ages .pill")].find(b=>b.textContent==="30대").click()`);
+  ok(w, "고르면 바로 30대 평균으로 바뀜", (await txt("#peers")).includes("30대 평균") && (await txt("#peers")).includes("5,100원"));
+  await click("#share"); ok(w, "보태기를 끄면 익명 번호도 지움", (await prof()).share === false && (await js(`localStorage.getItem("mwohae-device")`)) === null);
+  await js("closeSheet()"); await js(`Stats.setProfile({age:"20대"})`);
+  await click("#tab-trend"); await look("53-요즘탭");
+  ok(w, "아래 탭 아이콘마다 작은 이름", (await js(`[...document.querySelectorAll("#tabs .tab-name")].map(e=>e.textContent).join()`)) === "식단,장보기,레시피,요즘,기록" && await js(`[...document.querySelectorAll("#tabs .tab")].every(b=>{const n=b.querySelector(".tab-name").getBoundingClientRect(),r=b.getBoundingClientRect();return n.left>=r.left-1&&n.right<=r.right+1&&n.bottom<=r.bottom+1})`));
+  ok(w, "아래 탭 다섯 개에 '요즘'이 있음", (await js(`document.querySelectorAll("#tabs .tab").length`)) === 5 && await js(`now.n==="trend"`) && (await txt("h1")).includes("요즘 뭐해먹장"));
+  ok(w, "요즘: 좋아요 많은 메뉴를 레시피 카드로", (await js(`document.querySelectorAll("#trend-likes .tilecard").length`)) >= 1 && (await txt("#trend-likes")).includes("하트 6명"));
+  ok(w, "요즘: 많이 가진 재료", (await txt("#trend-have")).includes("달걀"));
+  await click("#trend-likes .tilecard"); ok(w, "메뉴를 누르면 레시피로", await js(`now.n==="recipe"`)); await js("history.back()"); await js("new Promise(r=>setTimeout(r,250))");
+  ok(w, "뒤로 가면 요즘 탭", await js(`now.n==="trend"`));
+  await js(`newsCache={day:"2026-12-31",messages:[]};render(true)`); ok(w, "모인 소식이 없으면 그렇게 알림", await js(`!!document.querySelector("#trend-empty")`));
+  await click("#tab-journal"); ok(w, "소식이 없으면 가계부 또래 칸도 없음", !(await js(`!!document.querySelector("#peers")`)));
+}
+
 (async () => {
   const kill = setTimeout(() => { console.error("시간 초과"); running.forEach((c) => c.kill()); process.exit(2); }, 240000);
   // Chrome을 한꺼번에 네 개까지만 띄운다. 더 띄우면 느려져 멀쩡한 시험이 "응답 없음"으로 멈춘다.
-  const jobs = [[390, "예시"], [320, "예시"], [390, "질문"], [320, "질문"], [390, "추가"], [320, "추가"], [390, "저장"], [320, "저장"]].filter(([, f]) => !process.argv[3] || f === process.argv[3]); const worker = async () => { while (jobs.length) { const [w, f] = jobs.shift(); await session(w, f).catch((e) => ok(w, f + " 시험 중단", false, e.message)); } };
+  const jobs = [[390, "예시"], [320, "예시"], [390, "질문"], [320, "질문"], [390, "추가"], [320, "추가"], [390, "저장"], [320, "저장"], [390, "나이"], [320, "나이"]].filter(([, f]) => !process.argv[3] || f === process.argv[3]); const worker = async () => { while (jobs.length) { const [w, f] = jobs.shift(); await session(w, f).catch((e) => ok(w, f + " 시험 중단", false, e.message)); } };
   try { await Promise.all(Array.from({ length: 4 }, worker)); }
   finally { clearTimeout(kill); running.forEach((c) => c.kill()); }
   for (const [w, n, p, m] of results.sort((a, b) => b[0] - a[0])) console.log(`| ${w}px | ${n} | ${p ? "통과" : "실패"} | ${m} |`);
