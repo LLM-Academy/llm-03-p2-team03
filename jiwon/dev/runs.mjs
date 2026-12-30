@@ -1,8 +1,9 @@
 // 최근 분석 실행 기록 보기: 성공했는지, 실패 까닭, Gemini가 안 된 까닭
-// 배포 DB: SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY를 넣고 실행 / 시험 DB: node dev/runs.mjs <SQLite 파일>
-import { makeStore } from "../lib/store.js";
-if (process.argv[2]) process.env.MWOHAE_SQLITE = process.argv[2];
-const store = await makeStore();
+// 시험 DB: node dev/runs.mjs [SQLite 파일, 기본 .local/test.sqlite]
+// 진짜 서버의 기록은 Supabase 대시보드 → Table Editor → runs 에서 본다.
+import { fileURLToPath } from "node:url";
+import { sqliteStore } from "./store-sqlite.mjs";
+const store = sqliteStore(process.argv[2] || fileURLToPath(new URL("../.local/test.sqlite", import.meta.url)));
 await store.init();
 for (const r of await store.lastRuns(14)) {
   const when = new Date(r.at).toLocaleString("ko-KR", { timeZone: "Asia/Seoul" });

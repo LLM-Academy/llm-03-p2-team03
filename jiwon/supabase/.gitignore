@@ -1,0 +1,4 @@
+# Supabase CLI가 만드는 내 컴퓨터용 파일
+.temp/
+.branches/
+.env

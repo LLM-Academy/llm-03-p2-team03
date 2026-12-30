@@ -55,7 +55,7 @@ export const sameNumbers = (orig, ai) => {
   return digits(ai).every((d) => ok.has(d)) && digits(orig).every((d) => digits(ai).includes(d));
 };
 
-export async function writeMessages(stats, { env = process.env, generate, model } = {}) {
+export async function writeMessages(stats, { env = {}, generate, model } = {}) {
   const base = templates(stats);
   if (!generate && env.MWOHAE_AI === "gemini" && env.GEMINI_API_KEY) {
     model = env.MWOHAE_AI_MODEL || DEFAULT_MODEL;

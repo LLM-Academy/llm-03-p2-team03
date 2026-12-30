@@ -3,8 +3,10 @@
 (function () {
   const AGES = ["10대", "20대", "30대", "40대", "50대 이상"];
   const KEY = "mwohae-profile", DEV = "mwohae-device";
-  // 내 컴퓨터에서 열면(python 서버, 시험) /api가 없으니 부르지 않는다. jiwon/dev/server.mjs는 MWOHAE_LIVE를 켠다
-  const LIVE = window.MWOHAE_LIVE === true || location.protocol === "https:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+  // 통계 서버(Supabase Edge Functions, jiwon/supabase). 내 컴퓨터 시험 서버(jiwon/dev/server.mjs)는 "/api"로 바꾼다.
+  const SERVER = "https://qsshyqmunluxlmvmprtu.supabase.co/functions/v1", API = window.MWOHAE_API || (SERVER.startsWith("https://") ? SERVER : "");
+  // 내 컴퓨터에서 열면(python 서버, 앱 시험) 진짜 서버로 보내지 않는다. 시험 서버는 MWOHAE_LIVE를 켠다
+  const LIVE = !!API && (window.MWOHAE_LIVE === true || location.protocol === "https:" && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname));
   const read = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
   const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* 저장이 막힌 브라우저 */ } };
 
@@ -22,7 +24,7 @@
     const p = profile();
     if (!p.share || !LIVE) return;
     const body = JSON.stringify({ device: device(), kind, age: p.age, ...data });
-    fetch("/api/events", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
+    fetch(API + "/events", { method: "POST", headers: { "content-type": "application/json" }, body, keepalive: true }).catch(() => {});
   }
 
   window.MwohaeStats = {
@@ -32,6 +34,6 @@
     plan(mealBudget, recipeIds, haveIds) { send("plan", { mealBudget: Math.round(mealBudget), recipes: recipeIds, have: haveIds }); },
     fav(recipeId, on) { send(on ? "fav" : "unfav", { recipes: [recipeId] }); },
     // 첫 화면 카드용 문장. 실패하면 빈 목록.
-    async insights() { if (!LIVE) return { messages: [] }; try { const r = await fetch("/api/insights", { cache: "no-store" }); return r.ok ? r.json() : { messages: [] }; } catch { return { messages: [] }; } },
+    async insights() { if (!LIVE) return { messages: [] }; try { const r = await fetch(API + "/insights", { cache: "no-store" }); return r.ok ? r.json() : { messages: [] }; } catch { return { messages: [] }; } },
   };
 })();

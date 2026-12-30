@@ -1,6 +1,6 @@
 // 사용자처럼 시험해 보기: 앱(yujin/mvp) + 통계 서버(/api)를 내 컴퓨터에서 함께 켠다.
 // 실행: node dev/server.mjs   → 앱 http://localhost:8787/mobile/   관리 화면 http://localhost:8787/dev
-// 기록은 jiwon/.local/test.sqlite 에만 남는다. 인터넷으로 보내지 않는다. Gemini도 부르지 않는다.
+// 기록은 jiwon/.local/test.sqlite 에만 남는다. 인터넷으로 보내지 않는다. Gemini도 부르지 않는다. 진짜 서버는 supabase/ 에 있다.
 import http from "node:http";
 import { readFile, mkdir } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
@@ -9,28 +9,24 @@ import { dirname, resolve, join, extname, normalize } from "node:path";
 const here = dirname(fileURLToPath(import.meta.url));
 const APP = resolve(here, "../../yujin/mvp"), DATA = resolve(here, "../.local"), PORT = Number(process.env.PORT) || 8787;
 await mkdir(DATA, { recursive: true });
-process.env.MWOHAE_SQLITE = join(DATA, "test.sqlite");
-process.env.MWOHAE_APP_DIR = APP;
 delete process.env.MWOHAE_AI; // 시험에서는 정해 둔 문장만
 
-const { makeStore } = await import("../lib/store.js");
-const { loadCatalog } = await import("../lib/catalog.js");
-const { runDaily } = await import("../lib/daily.js");
-const { kstDay } = await import("../lib/stats.js");
+const DB = join(DATA, "test.sqlite");
+const { openLocal } = await import("./local.mjs");
+const { runDaily } = await import("../supabase/functions/_shared/daily.js");
+const { handleEvents, handleInsights } = await import("../supabase/functions/_shared/handlers.js");
+const { kstDay } = await import("../supabase/functions/_shared/stats.js");
 const { seedSample } = await import("./seed.mjs");
-const events = await import("../api/events.js");
-const insights = await import("../api/insights.js");
-const store = await makeStore(); await store.init();
-const catalog = await loadCatalog();
+const { store, catalog } = await openLocal(DB);
 const { DatabaseSync } = await import("node:sqlite");
-const raw = new DatabaseSync(process.env.MWOHAE_SQLITE);
+const raw = new DatabaseSync(DB);
 
 const TYPES = { ".html": "text/html", ".css": "text/css", ".js": "text/javascript", ".json": "application/json", ".svg": "image/svg+xml", ".png": "image/png", ".jpg": "image/jpeg", ".webp": "image/webp", ".woff": "font/woff", ".woff2": "font/woff2", ".webmanifest": "application/manifest+json" };
 const esc = (t) => String(t ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 const DAY = 864e5;
 
 // 앱이 /api를 부르도록 표시만 하나 넣는다 (배포에서는 https라서 저절로 켜진다)
-const LIVE_TAG = '<script>window.MWOHAE_LIVE = true;</script>\n<script src="./mwohae-stats.js"></script>';
+const LIVE_TAG = '<script>window.MWOHAE_LIVE = true; window.MWOHAE_API = "/api";</script>\n<script src="./mwohae-stats.js"></script>';
 
 async function toNode(res, r) {
   res.writeHead(r.status, Object.fromEntries(r.headers)); res.end(Buffer.from(await r.arrayBuffer()));
@@ -74,8 +70,8 @@ http.createServer(async (req, res) => {
   try {
     const url = new URL(req.url, `http://localhost:${PORT}`), path = decodeURIComponent(url.pathname);
     const body = req.method === "POST" ? await new Promise((ok) => { let b = ""; req.on("data", (d) => (b += d)); req.on("end", () => ok(b)); }) : null;
-    if (path === "/api/events" && req.method === "POST") return toNode(res, await events.POST(new Request(url, { method: "POST", headers: req.headers, body })));
-    if (path === "/api/insights") return toNode(res, await insights.GET());
+    if (path === "/api/events") return toNode(res, await handleEvents(new Request(url, { method: req.method, headers: req.headers, body: req.method === "POST" ? body : undefined }), store));
+    if (path === "/api/insights") return toNode(res, await handleInsights(new Request(url), store));
     if (path === "/dev" || path === "/dev/") { res.writeHead(200, { "content-type": "text/html; charset=utf-8" }); return res.end(devPage(url.searchParams.get("m") || "")); }
     if (path.startsWith("/dev/") && req.method === "POST") {
       let m = "";

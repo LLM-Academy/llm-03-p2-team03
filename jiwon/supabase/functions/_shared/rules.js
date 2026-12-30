@@ -31,3 +31,11 @@ export function clean(body) {
   if (kind === "plan" && !e.recipes.length) return null;
   return e;
 }
+
+// 저장소에서 읽은 줄을 분석용 모양으로 (at은 ms, 목록은 배열)
+export const parse = (r) => ({
+  ...r,
+  at: new Date(r.at).getTime(),
+  recipes: typeof r.recipes === "string" ? JSON.parse(r.recipes) : r.recipes,
+  have: typeof r.have === "string" ? JSON.parse(r.have) : r.have,
+});

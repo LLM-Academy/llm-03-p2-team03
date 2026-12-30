@@ -1,10 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { clean } from "../lib/rules.js";
-import { computeStats, kstStart } from "../lib/stats.js";
-import { writeMessages, sameNumbers } from "../lib/messages.js";
-import { runDaily, forApp } from "../lib/daily.js";
-import { makeStore } from "../lib/store.js";
+import { clean } from "../supabase/functions/_shared/rules.js";
+import { computeStats, kstStart } from "../supabase/functions/_shared/stats.js";
+import { writeMessages, sameNumbers } from "../supabase/functions/_shared/messages.js";
+import { runDaily, forApp } from "../supabase/functions/_shared/daily.js";
+import { sqliteStore } from "../dev/store-sqlite.mjs";
+import { handleDaily } from "../supabase/functions/_shared/handlers.js";
 
 const catalog = { recipes: new Map([["R01", "두부 양파 덮밥"], ["R02", "김치볶음밥"]]), ingredients: new Map([["egg", "달걀"], ["tofu", "두부"]]) };
 const today = "2026-12-30", y = kstStart("2026-12-29");
@@ -80,7 +81,7 @@ test("장치 1: 이틀 넘은 문장은 앱에 보이지 않는다", () => {
 });
 
 test("장치 2: 성공·실패·Gemini 실패 까닭이 실행 기록에 남는다", async () => {
-  const store = await makeStore({ MWOHAE_SQLITE: ":memory:" });
+  const store = sqliteStore(":memory:");
   const now = Date.parse("2026-12-30T06:05:00+09:00");
   await store.init();
   await store.addEvent({ device: "dev-0001", kind: "plan", age: null, meal_budget: 5000, recipes: ["R01"], have: [] }, now - 20 * 3600e3);
@@ -95,4 +96,20 @@ test("장치 2: 성공·실패·Gemini 실패 까닭이 실행 기록에 남는�
   assert.equal(fail.ok, false);
   assert.match(fail.error, /sample.json 404/);
   assert.equal((await store.latestInsight()).day, "2026-12-30"); // 실패한 날은 전날 문장이 그대로
+});
+
+test("분석은 하루 한 번만: 그날 결과가 있으면 다시 계산하지 않는다", async () => {
+  const store = sqliteStore(":memory:"); await store.init();
+  const now = Date.parse("2026-12-31T06:05:00+09:00"); let calls = 0;
+  const catalogFn = async () => { calls++; return catalog; };
+  const req = () => new Request("http://x/daily-insights", { method: "POST" });
+  const a = await (await handleDaily(req(), { store, catalog: catalogFn, env: {}, now })).json();
+  const b = await (await handleDaily(req(), { store, catalog: catalogFn, env: {}, now: now + 3600e3 })).json();
+  assert.equal(a.day, "2026-12-31"); assert.equal(b.skipped, "already"); assert.equal(calls, 1);
+});
+
+test("앱이 다른 주소에서 불러도 되게 CORS를 준다", async () => {
+  const { handleEvents } = await import("../supabase/functions/_shared/handlers.js");
+  const r = await handleEvents(new Request("http://x/events", { method: "OPTIONS" }), null);
+  assert.equal(r.status, 204); assert.equal(r.headers.get("access-control-allow-origin"), "*");
 });

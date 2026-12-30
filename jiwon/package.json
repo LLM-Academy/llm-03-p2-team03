@@ -2,13 +2,10 @@
   "name": "mwohae-insights",
   "private": true,
   "type": "module",
-  "description": "뭐해먹장 이용 통계 에이전트 (jiwon)",
+  "description": "뭐해먹장 이용 통계 에이전트 (jiwon). 서버는 supabase/, 내 컴퓨터 시험은 dev/ (Node 22.13 이상, 패키지 설치 필요 없음)",
   "scripts": {
     "test": "node --test test/stats.test.mjs",
-    "demo": "node dev/demo.mjs"
-  },
-  "dependencies": {
-    "@supabase/supabase-js": "2.120.1",
-    "@vercel/schedules": "0.1.0"
+    "demo": "node dev/demo.mjs",
+    "dev": "node dev/server.mjs"
   }
 }
