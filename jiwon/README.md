@@ -59,7 +59,7 @@
 | `api/events.js` | `POST /api/events`: 앱이 보내는 기록 받기 |
 | `api/insights.js` | `GET /api/insights`: 첫 화면 문장 주기 |
 | `api/daily-insights.js` | 매일 분석 (비공개 함수, 인터넷 주소 없음) |
-| `client/mwohae-stats.js` | 앱에 붙일 브라우저 코드 |
+| 앱 쪽 브라우저 코드 | [`yujin/mvp/mobile/mwohae-stats.js`](../yujin/mvp/mobile/mwohae-stats.js) (앱과 함께 배포되므로 한 곳에만 둠) |
 | `vercel.part.json` | 앱 `vercel.json`에 더할 일정 설정 |
 
 ## 시험
@@ -77,7 +77,7 @@ node dev/runs.mjs                 # 최근 분석 실행 기록 (성공·실패�
 1. `api/`, `lib/`, `package.json`을 `yujin/mvp/`로 복사하고, `vercel.part.json` 내용을 `yujin/mvp/vercel.json`에 합칩니다.
 2. Supabase에서 Free 프로젝트를 만들고 SQL Editor에서 `schema.sql`을 실행합니다. Vercel 환경 변수에 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(Secret, 서버 전용. 앱 화면 코드에는 절대 넣지 않음), `GEMINI_API_KEY`(Secret)와 `MWOHAE_AI=gemini`를 넣습니다.
 3. 앱 고치기: **2026-12-30에 해 둠** (`yujin/mvp/mobile/`)
-   - `mwohae-stats.js`는 `jiwon/client/`에서 복사한 것입니다. 고칠 때는 여기서 고치고 다시 복사합니다.
+   - 브라우저 코드 `mwohae-stats.js`는 앱 폴더에만 둡니다(같은 파일을 두 곳에 두지 않는다는 팀 규칙).
    - 나이대 질문(ASK 10)은 처음 한 번만, 예산 바로 앞에서 묻습니다. 고르지 않아도 넘어가고, 보태기는 처음에 꺼져 있습니다.
    - 식단을 짜면(예시로 보기는 빼고) `MwohaeStats.plan`, 하트를 누르면 `MwohaeStats.fav`를 부릅니다.
    - 하단 "요즘" 탭에 어제 소식, 나이대별 한 끼 예산, 좋아요 많은 메뉴, 냉장고 재료 순위가 보이고, 기록 탭 가계부에 또래 비교가 보입니다. 첫 화면에는 넣지 않습니다.
