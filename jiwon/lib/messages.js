@@ -1,6 +1,7 @@
 // 센 숫자를 사용자에게 보일 문장으로 바꾼다.
-// 기본은 정해 둔 문장(무료). MWOHAE_AI_MODEL을 넣으면 AI가 말투만 다듬고,
+// 기본은 정해 둔 문장. MWOHAE_AI=gemini 이고 GEMINI_API_KEY가 있으면 Gemini가 말투만 다듬고,
 // AI 문장에 원래 없던 숫자가 하나라도 있으면 버리고 정해 둔 문장을 쓴다.
+import { geminiGenerate, DEFAULT_MODEL } from "./gemini.js";
 
 const won = (n) => `${n.toLocaleString("ko-KR")}원`;
 const md = (day) => { const [, m, d] = day.split("-"); return `${+m}월 ${+d}일`; };
@@ -53,14 +54,15 @@ export const sameNumbers = (orig, ai) => {
   return digits(ai).every((d) => ok.has(d)) && digits(orig).every((d) => digits(ai).includes(d));
 };
 
-export async function writeMessages(stats, { model = process.env.MWOHAE_AI_MODEL, generate } = {}) {
+export async function writeMessages(stats, { env = process.env, generate, model } = {}) {
   const base = templates(stats);
-  if (!model || !base.length) return { source: "template", messages: base };
+  if (!generate && env.MWOHAE_AI === "gemini" && env.GEMINI_API_KEY) {
+    model = env.MWOHAE_AI_MODEL || DEFAULT_MODEL;
+    generate = geminiGenerate(env.GEMINI_API_KEY, model);
+  }
+  if (!generate || !base.length) return { source: "template", messages: base };
   try {
-    const gen = generate || (await import("ai")).generateText;
-    const { text } = await gen({
-      model,
-      maxOutputTokens: 600,
+    const { text } = await generate({
       system: "너는 자취생 식단 앱 '뭐해먹장'의 알림 문구 작가다. 받은 문장마다 말투만 더 친근하게 다듬는다. 숫자·메뉴 이름·재료 이름은 그대로 두고, 새 숫자나 사실을 더하지 않는다. 한 문장 40자 안팎. JSON 문자열 배열만 출력한다.",
       prompt: JSON.stringify(base.map((m) => m.text)),
     });
@@ -73,7 +75,7 @@ export async function writeMessages(stats, { model = process.env.MWOHAE_AI_MODEL
     });
     return { source: used ? "ai" : "template", model, messages };
   } catch (err) {
-    // 무료 한도를 넘었거나 연결이 안 되면 정해 둔 문장을 쓴다 (돈이 나가지 않는다)
+    // 무료 한도를 넘었거나(429) 연결이 안 되면 정해 둔 문장을 쓴다
     return { source: "template", aiError: String(err?.message || err).slice(0, 200), messages: base };
   }
 }

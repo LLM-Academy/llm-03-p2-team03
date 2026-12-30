@@ -55,3 +55,10 @@ test("AI 연결이 안 되면 그냥 정해 둔 문장 (돈 안 씀)", async () 
   const r = await writeMessages(s, { model: "test/model", generate: async () => { throw new Error("free credits exhausted"); } });
   assert.equal(r.source, "template");
 });
+
+test("MWOHAE_AI=gemini 가 없으면 Gemini를 부르지 않는다", async () => {
+  const s = computeStats([plan("dev-0001", y)], catalog, today);
+  const r = await writeMessages(s, { env: { GEMINI_API_KEY: "x" } });
+  assert.equal(r.source, "template");
+  assert.equal(r.aiError, undefined);
+});

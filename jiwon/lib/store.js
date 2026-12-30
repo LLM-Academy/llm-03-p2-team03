@@ -1,4 +1,4 @@
-// 저장소. Vercel에서는 Neon Postgres(무료 요금제, DATABASE_URL),
+// 저장소. Vercel에서는 Supabase(무료 요금제, SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY),
 // 내 컴퓨터 시험에서는 Node 기본 SQLite 파일(MWOHAE_SQLITE)을 쓴다.
 // 두 곳 다 같은 함수 다섯 개만 쓴다.
 
@@ -10,39 +10,42 @@ const parse = (r) => ({
 });
 
 export async function makeStore(env = process.env) {
-  if (env.DATABASE_URL) return neonStore(env.DATABASE_URL);
+  if (env.SUPABASE_URL && env.SUPABASE_SERVICE_ROLE_KEY) return supabaseStore(env.SUPABASE_URL, env.SUPABASE_SERVICE_ROLE_KEY);
   if (env.MWOHAE_SQLITE) return sqliteStore(env.MWOHAE_SQLITE);
-  throw new Error("DATABASE_URL(배포) 또는 MWOHAE_SQLITE(시험)가 필요합니다");
+  throw new Error("SUPABASE_URL과 SUPABASE_SERVICE_ROLE_KEY(배포) 또는 MWOHAE_SQLITE(시험)가 필요합니다");
 }
 
-async function neonStore(url) {
-  const { neon } = await import("@neondatabase/serverless");
-  const sql = neon(url);
+async function supabaseStore(url, key) {
+  const { createClient } = await import("@supabase/supabase-js");
+  const db = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } });
+  const must = ({ data, error, count }) => { if (error) throw new Error(`Supabase ${error.code || ""} ${error.message}`); return count ?? data; };
   return {
-    async init() {
-      await sql`CREATE TABLE IF NOT EXISTS events (id BIGSERIAL PRIMARY KEY, at TIMESTAMPTZ NOT NULL DEFAULT now(), device TEXT NOT NULL, kind TEXT NOT NULL, age TEXT, gender TEXT, meal_budget INT, recipes JSONB NOT NULL, have JSONB NOT NULL)`;
-      await sql`CREATE INDEX IF NOT EXISTS events_at ON events (at)`;
-      await sql`CREATE TABLE IF NOT EXISTS insights (day DATE PRIMARY KEY, made_at TIMESTAMPTZ NOT NULL DEFAULT now(), payload JSONB NOT NULL)`;
-    },
+    // 표는 schema.sql을 Supabase SQL Editor에서 한 번 실행해 만든다 (여기서는 만들지 않음)
+    async init() {},
     async countToday(device, sinceMs) {
-      const [r] = await sql`SELECT count(*)::int AS n FROM events WHERE device = ${device} AND at >= ${new Date(sinceMs)}`;
-      return r.n;
+      return must(await db.from("events").select("id", { count: "exact", head: true }).eq("device", device).gte("at", new Date(sinceMs).toISOString()));
     },
     async addEvent(e, atMs = Date.now()) {
-      await sql`INSERT INTO events (at, device, kind, age, gender, meal_budget, recipes, have) VALUES (${new Date(atMs)}, ${e.device}, ${e.kind}, ${e.age}, ${e.gender}, ${e.meal_budget}, ${JSON.stringify(e.recipes)}, ${JSON.stringify(e.have)})`;
+      must(await db.from("events").insert({ ...e, at: new Date(atMs).toISOString() }));
     },
     async eventsSince(ms) {
-      return (await sql`SELECT at, device, kind, age, gender, meal_budget, recipes, have FROM events WHERE at >= ${new Date(ms)}`).map(parse);
+      const rows = [], PAGE = 1000; // Supabase는 한 번에 1,000줄까지 준다
+      for (let from = 0; ; from += PAGE) {
+        const page = must(await db.from("events").select("at, device, kind, age, gender, meal_budget, recipes, have").gte("at", new Date(ms).toISOString()).order("id").range(from, from + PAGE - 1));
+        rows.push(...page);
+        if (page.length < PAGE) break;
+      }
+      return rows.map(parse);
     },
     async saveInsight(day, payload) {
-      await sql`INSERT INTO insights (day, payload) VALUES (${day}, ${JSON.stringify(payload)}) ON CONFLICT (day) DO UPDATE SET payload = EXCLUDED.payload, made_at = now()`;
+      must(await db.from("insights").upsert({ day, payload, made_at: new Date().toISOString() }));
     },
     async latestInsight() {
-      const [r] = await sql`SELECT payload FROM insights ORDER BY day DESC LIMIT 1`;
-      return r ? r.payload : null;
+      const rows = must(await db.from("insights").select("payload").order("day", { ascending: false }).limit(1));
+      return rows[0]?.payload ?? null;
     },
     // 오래된 기록은 지운다 (분석은 30일치만 쓴다)
-    async purge(beforeMs) { await sql`DELETE FROM events WHERE at < ${new Date(beforeMs)}`; },
+    async purge(beforeMs) { must(await db.from("events").delete().lt("at", new Date(beforeMs).toISOString())); },
   };
 }
 

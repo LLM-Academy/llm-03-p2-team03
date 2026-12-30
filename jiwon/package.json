@@ -8,8 +8,7 @@
     "demo": "node dev/demo.mjs"
   },
   "dependencies": {
-    "@neondatabase/serverless": "1.2.2",
-    "@vercel/schedules": "0.1.0",
-    "ai": "7.1.23"
+    "@supabase/supabase-js": "2.120.1",
+    "@vercel/schedules": "0.1.0"
   }
 }

@@ -16,7 +16,7 @@
 위 예시는 `dev/demo.mjs`가 만든 **가짜 데이터** 결과입니다.
 
 - 처음 받은 문구 예시 "어제 하루 동안 얼마나 팔렸어요"는 앱에서 파는 것이 없어서 "식단을 짰어요 / 골라졌어요"로 바꿨습니다.
-- 숫자는 코드(`lib/stats.js`)가 셉니다. AI는 말투만 다듬고, AI 문장에 원래 없던 숫자가 있으면 버립니다(`lib/messages.js`).
+- 숫자는 코드(`lib/stats.js`)가 셉니다. Gemini는 말투만 다듬고(합친 통계 문장만 보냄, 사람별 기록은 보내지 않음), AI 문장에 원래 없던 숫자가 있으면 버립니다(`lib/messages.js`).
 - 연령·성별 묶음은 5명 미만이면 숨기고, 순위는 2명 이상 고른 것만 보입니다.
 
 ## 받는 것과 받지 않는 것
@@ -31,10 +31,10 @@
 
 | 무엇 | 쓰는 곳 | 비용 |
 |---|---|---|
-| Neon Postgres (Vercel Marketplace) | 기록 저장 | 무료 요금제 `[확인 필요: 연결할 때 요금제 화면에서 Free 선택]` |
+| Supabase (Postgres) | 기록 저장 | 무료 요금제 `[확인 필요: 프로젝트 만들 때 Free 선택. 무료 프로젝트는 한동안 안 쓰면 멈출 수 있음]` |
 | Vercel Schedules | 매일 06:00(한국 시간) 분석 | Hobby 무료. 실행 시각이 최대 15분 늦을 수 있음 |
 | Vercel Functions | `/api/events`, `/api/insights` | Hobby 무료 한도 안 |
-| AI 문장 다듬기 | 선택 | **기본은 꺼짐.** 정해 둔 문장만 씀. 켜려면 `MWOHAE_AI_MODEL`. AI Gateway 무료 크레딧 범위 `[확인 필요: 켜기 전 현재 무료 한도]` |
+| Gemini API (`gemini-flash-lite-latest`) | 문장 말투 다듬기, 하루 1번 호출 | 무료 등급 `[확인 필요: 키가 든 Google 프로젝트에 결제가 꺼져 있는지. 결제가 켜져 있으면 유료 요금이 붙음]`. `MWOHAE_AI=gemini`일 때만 부름. 실패하면 정해 둔 문장 |
 
 ## 파일
 
@@ -42,9 +42,11 @@
 |---|---|
 | `lib/rules.js` | 받는 값 검사, 기준값(5명, 2명, 하루 30건) |
 | `lib/stats.js` | 숫자 세기 |
-| `lib/messages.js` | 문장 쓰기 (정해 둔 문장 + AI 선택) |
+| `lib/messages.js` | 문장 쓰기 (정해 둔 문장 → Gemini가 다듬기, 숫자 바뀌면 버림) |
+| `lib/gemini.js` | Gemini API 호출 |
 | `lib/daily.js` | 하루 한 번: 읽기 → 세기 → 쓰기 → 저장 → 31일 지난 기록 지우기 |
-| `lib/store.js` | 저장소 (배포: Neon, 시험: SQLite 파일) |
+| `lib/store.js` | 저장소 (배포: Supabase, 시험: SQLite 파일) |
+| `schema.sql` | Supabase 표 만들기 (SQL Editor에서 한 번 실행) |
 | `lib/catalog.js` | 메뉴·재료 이름 사전 (앱의 `assets/sample.json`, `mobile/extra.json`) |
 | `api/events.js` | `POST /api/events`: 앱이 보내는 기록 받기 |
 | `api/insights.js` | `GET /api/insights`: 첫 화면 문장 주기 |
@@ -55,7 +57,7 @@
 ## 시험
 
 ```
-node --test test/stats.test.mjs   # 자동 시험 7개
+node --test test/stats.test.mjs   # 자동 시험 8개
 node dev/demo.mjs                 # 예시 데이터로 한 번 돌려 보기 (인터넷·돈 안 씀)
 ```
 
@@ -64,7 +66,7 @@ node dev/demo.mjs                 # 예시 데이터로 한 번 돌려 보기 (�
 같은 Vercel 프로젝트(`yujin/mvp`에서 올리는 것)에 붙입니다.
 
 1. `api/`, `lib/`, `package.json`을 `yujin/mvp/`로 복사하고, `vercel.part.json` 내용을 `yujin/mvp/vercel.json`에 합칩니다.
-2. Vercel 대시보드 → Storage → Neon (Free)을 프로젝트에 연결합니다. 그러면 `DATABASE_URL`이 저절로 들어갑니다.
+2. Supabase에서 Free 프로젝트를 만들고 SQL Editor에서 `schema.sql`을 실행합니다. Vercel 환경 변수에 `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`(Secret, 서버 전용. 앱 화면 코드에는 절대 넣지 않음), `GEMINI_API_KEY`(Secret)와 `MWOHAE_AI=gemini`를 넣습니다.
 3. 앱을 고칩니다.
    - `client/mwohae-stats.js`를 `mobile/`에 복사하고, `index.html`에서 `app.js`보다 먼저 읽게 합니다.
    - 질문에 "연령대·성별"과 "익명 통계에 보태기"를 하나 더합니다. 답하지 않아도 넘어갈 수 있게 합니다.
