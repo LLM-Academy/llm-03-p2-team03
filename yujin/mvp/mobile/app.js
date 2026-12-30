@@ -650,9 +650,23 @@ function itemSheet(i) {
     h("form", { onsubmit: (e) => { e.preventDefault(); const v = +$("#real").value; if (!(v > 0)) return; S.prices[i.id] = v; replan(i.id, `${i.name} 값이 ${won(v)}이라서`); } }, h("label", { for: "real", class: "lbl" }, "비싸요. 실제 가격은"), h("div", { class: "line" }, h("input", { id: "real", class: "field", type: "number", inputmode: "numeric", min: 1, required: true, placeholder: String(i.price) }), h("button", { type: "submit", class: "primary" }, "다시 짜기"))),
     act("gone", "ghost wide", () => soldOut(i), "없어요"), about(i.changed ? "현장에서 직접 입력한 가격입니다." : src.source, `[가정] ${src.assumption}`));
 }
-// 시장에 없는 재료: 그 재료를 쓰는 끼니만, 지금 장보기 목록과 집에 있는 재료가 가장 덜 바뀌는 메뉴로 바꾼다. 예산 안에 없으면 전처럼 다시 짠다.
+// 시장에 없는 재료: 바로 바꾸지 않고, 무엇이 어떻게 바뀌는지 먼저 보여 주고 손님이 고르게 한다.
 function soldOut(i) {
-  const old = result, lead = `${josa(i.name, "이", "가")} 없어서`, r = Planner.replace(book(), cond(), old.menu.map((m) => m.recipe_id), i.id);
+  const r = Planner.replace(book(), cond(), result.menu.map((m) => m.recipe_id), i.id);
+  const uses = result.menu.filter((m) => m.ingredients.some((x) => x.ingredient_id === i.id)).map((m) => m.name);
+  const changed = r ? result.menu.map((m, k) => m === r.menu[k] ? null : `${m.name} → ${r.menu[k].name}`).filter(Boolean) : [];
+  const what = !r ? `${josa(uses.join(", "), "을", "를")} 예산 안에서 다시 짭니다.`
+    : changed.length ? `바뀌는 메뉴: ${changed.join(", ")}. 총액 ${won(result.total)} → ${won(r.total)}` : `장보기 목록에서만 뺍니다. 총액 ${won(result.total)} → ${won(r.total)}`;
+  const from = sheetFrom;
+  openSheet(`${josa(i.name, "이", "가")} 없나요?`,
+    h("p", { class: "lbl" }, "메뉴를 바꿀까요?"), h("p", { class: "hint", id: "swap-what" }, what),
+    act("swap-yes", "primary wide", () => swapFor(i, r), "바꿀게요"),
+    act("swap-no", "ghost wide", () => { closeSheet(); toast("식단은 그대로 두었습니다."); }, "그대로 둘게요"));
+  sheetFrom = from;
+}
+// 손님이 "바꿀게요"를 누르면: 그 재료를 쓰는 끼니만, 지금 장보기 목록과 집에 있는 재료가 가장 덜 바뀌는 메뉴로 바꾼다. 예산 안에 없으면 전처럼 다시 짠다.
+function swapFor(i, r) {
+  const old = result, lead = `${josa(i.name, "이", "가")} 없어서`;
   S.soldOut = [...S.soldOut, i.id];
   if (!r) return replan(i.id, lead);
   result = { ...r, unknown: old.unknown };
