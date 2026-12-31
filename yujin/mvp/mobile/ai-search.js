@@ -39,7 +39,7 @@
     h("form", { class: "ai-form", onsubmit: (e) => { e.preventDefault(); if (state && state.busy) return; const f = e.target.querySelector("input"); f.blur(); find(f.value); } },
       h("input", { id: "ai-q", class: "field", type: "search", maxlength: 60, autocomplete: "off", enterkeyhint: "search", "aria-label": "찾고 싶은 것", placeholder: "무엇을 찾을까요?", value: text, oninput: (e) => { text = e.target.value; } }),
       h("button", { type: "submit", class: "round dark", id: "ai-go", "aria-label": "찾기", disabled: !!(state && state.busy) }, icon("search"))),
-    h("p", { class: "hint" }, "쓴 말은 검색을 위해 Google(AI)과 네이버로 보냅니다. 이름, 연락처, 건강 정보는 쓰지 마세요."),
+    h("p", { class: "hint" }, "쓴 말은 검색을 위해 Google(AI)과 네이버로 보내며, Google이 제품을 개선하는 데 쓸 수 있습니다. 이름, 연락처, 건강 정보는 쓰지 마세요."),
     h("div", { id: "ai-results", "aria-live": "polite", "aria-busy": String(!!(state && state.busy)) }, results()),
     h("p", { class: "hint" }, "검색 결과는 내 알레르기와 예산에 맞는지 확인하지 않은 바깥 글입니다. 재료를 꼭 확인하세요.")] });
 })();
