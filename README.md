@@ -8,7 +8,7 @@
 
 ## 써 보기
 
-- 인터넷 주소: https://mwohae-meokjang.vercel.app (고친 내용은 자동으로 반영되지 않습니다)
+- 인터넷 주소: https://llm-03-p2-team03-mvp.vercel.app/mobile/ (`main`에 push하면 자동으로 반영됩니다. push 전에 시험합니다)
 - 윈도우: `yujin/mvp/뭐해먹장-열기.bat`을 두 번 클릭합니다.
 - 직접 켜기: `yujin/mvp`에서 `python -m http.server 8000`을 실행하고 `http://localhost:8000/mobile/`을 엽니다.
 
