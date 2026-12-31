@@ -59,6 +59,9 @@ async function asks({ w, js, click, say, txt, num, look, home, goBack }) {
   await find("망고"); ok(w, "냉장고: 없는 재료는 없다고 알림", (await txt("#found")).includes("재료표에 없습니다")); await look("06d-냉장고검색"); await click("#have-none"); ok(w, "냉장고: '없어요'를 누르면 모두 풀림", (await js("S.have.length")) === 0 && (await shown()) === ""); await click('[data-have="onion"]'); await click('[data-have="tofu"]'); await look("06c-냉장고");
   await goBack(); await next(); ok(w, "냉장고: 돌아와도 고른 것이 남음", (await held("have")) === 2); await next();
   await tap("해산물까지"); await look("07-식단제한"); await next();
+  // 아래쪽을 고르거나 풀어도 보던 자리 그대로다. 질문 화면은 안쪽 칸(.scroll)이 스크롤된다.
+  { const low = '.grid3:last-of-type .pick.small:last-child', place = () => js(`document.querySelector(".scroll").scrollTop`), stay = []; await js(`document.querySelector("${low}").scrollIntoView({block:"center"})`); const y = await place();
+    for (let i = 0; i < 2; i++) { await click(low); stay.push(await place()); } ok(w, "못 먹는 것: 고르고 풀어도 보던 자리 그대로", y > 100 && stay.every((v) => Math.abs(v - y) <= 2), `${y} → ${stay.join(", ")}`); }
   await tap("땅콩"); await tap("양파"); await tap("다 잘 먹어요"); ok(w, "'다 잘 먹어요'를 누르면 고른 것이 모두 풀림", (await js(`document.querySelectorAll(".small[aria-pressed=true]").length`)) === 0); await tap("달걀"); await tap("버섯"); ok(w, "못 먹는 것 한 화면에 같은 이름이 두 번 없음", await js(`(()=>{const l=[...document.querySelectorAll(".pick.small b")].map(e=>e.textContent);return l.length===Planner.ALLERGENS.length+DISLIKE.length&&new Set(l).size===l.length})()`)); await look("08-못먹는것"); await next();
   ok(w, "예산이 마지막 질문", (await txt(".bar small")) === "9/9" && (await txt("#next")) === "추천 받기");
   // 냉장고에 양파와 두부가 있다고 답했으므로 5,000원으로도 끼니는 다 채워진다.
