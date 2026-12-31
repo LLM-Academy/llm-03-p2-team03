@@ -63,6 +63,8 @@ export async function handle(req, env, get = fetch) {
   let q; try { q = (await req.json()).q; } catch { return reply({ error: "query" }, 400); }
   q = typeof q === "string" ? q.normalize("NFC").replace(/\s+/g, " ").trim() : "";
   if (q.length < 2 || q.length > MAX_Q) return reply({ error: "query" }, 400);
+  // 임시 점검: 미리보기에서만 변수 이름과 비었는지만 알려 준다. 값은 내보내지 않는다. 확인하면 지운다
+  if (!env.GEMINI_API_KEY && env.VERCEL_ENV === "preview") return reply({ error: "setup", check: { env: env.VERCEL_ENV, commit: String(env.VERCEL_GIT_COMMIT_SHA || "").slice(0, 7), site: env.VERCEL_PROJECT_PRODUCTION_URL, names: Object.keys(env).filter((k) => /^[a-z_]{1,40}$/i.test(k) && /gemini|google/i.test(k)).map((k) => k + (env[k] ? "" : " (비어 있음)")) } }, 503);
   if (!env.GEMINI_API_KEY) return reply({ error: "setup" }, 503);
   try { return reply(await run(q, env, get)); }
   catch (e) { return reply({ error: e.code && e instanceof Stop ? e.code : "ai_down" }, e.status || 502); }
