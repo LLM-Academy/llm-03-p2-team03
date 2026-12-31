@@ -163,7 +163,7 @@ async function trip({ w, js, click, say, txt, num, look, settle, home, goBack, s
   await touch("touchStart", g0); await touch("touchMove", g0 + 20);
   // 놓을 끼니가 화면 밖이면 아래 끝에 대고 저절로 내려오기를 기다린다.
   const tall = await js("innerHeight"); let g2 = (await spot(2))[1]; for (let i = 0; i < 40 && g2 > tall - 75; i++) { await touch("touchMove", tall - 20); await sleep(50); g2 = (await spot(2))[1]; }
-  await touch("touchMove", g2); await sleep(60); await look("20d-끌기"); await touch("touchEnd"); await sleep(120); const p1 = await plan();
+  await touch("touchMove", g2); for (let i = 0; i < 10; i++) { await sleep(60); const y = (await spot(2))[1]; if (Math.abs(y - g2) < 1) break; g2 = y; await touch("touchMove", g2); } await look("20d-끌기"); await touch("touchEnd"); await sleep(120); const p1 = await plan();
   ok(w, "손가락으로 끌면 두 끼니만 맞바뀌고 총액은 그대로", p1[0].join() === [p0[0][2], p0[0][1], p0[0][0]].join() && p1[1].join() === [p0[1][2], p0[1][1], p0[1][0]].join() && p1[2] === p0[2], await txt("#toast"));
   await js("app.scrollTop=0"); await touch("touchStart", (await spot(0))[1]); await touch("touchMove", 5); await sleep(60); await touch("touchEnd"); await sleep(80); ok(w, "빈 곳에 놓으면 그대로", (await plan()).join() === p1.join());
   await click("[data-grip='0']"); await click("[data-grip='2']"); ok(w, "손잡이 두 개를 차례로 눌러도 맞바뀜", (await plan()).join() === p0.join()); await goBack();
