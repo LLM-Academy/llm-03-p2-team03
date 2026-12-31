@@ -644,7 +644,7 @@ function viewRecipes() {
   const field = every && h("input", { id: "search", class: "field", type: "search", maxlength: 20, autocomplete: "off", enterkeyhint: "search", "aria-label": "메뉴나 재료 찾기", placeholder: "메뉴나 재료 찾기 (예: 계란)", value: query, oninput: (e) => { query = e.target.value; draw(); } });
   draw();
   return { body: [header("레시피", scrap("ssalnyang-2"), (() => { const b = pick("all", every, () => { filter = "전부"; }, icon("search"), "전부"); b.id = "all"; return b; })()),
-    h("div", { class: "seg big" }, ["맞는 메뉴", "즐겨찾기"].map((f) => pick("", filter === f, () => { filter = f; }, f))), field, count, box,
+    h("div", { class: "seg big" }, ["맞는 메뉴", "즐겨찾기"].map((f) => pick("", filter === f, () => { filter = f; }, f))), field, act("ai-find", "ghost wide", () => go("find"), icon("search"), "AI로 더 찾기"), count, box,
     about("레시피는 팀이 만들어 보기 전 초안입니다.")] };
 }
 // 그림이 AI로 만든 것이라는 안내는 여기(설정의 출처) 한 곳에만 적는다.
@@ -798,7 +798,7 @@ function viewSettings() {
     group("화면", onoff("awake", "요리할 때 화면 켜 두기", navigator.wakeLock ? "요리 화면에서만 켜져 있어요" : "이 브라우저에서는 쓸 수 없어요"), onoff("still", "움직임 줄이기", "화면이 미끄러지거나 튀지 않아요")),
     group("앱 정보", link("set-privacy", "개인정보 안내", "", privacy), link("set-credits", "출처", "그림, 글꼴, 소리", () => openSheet("출처", credits(), h("p", { class: "hint" }, "글꼴은 Mona12(Monad ABXY)와 Pretendard를 고쳐 썼습니다. 모두 OFL 라이선스입니다."), h("p", { class: "hint", id: "sound-credit" }, "배경음악과 버튼 효과음은 팀원이 AI(ChatGPT)로 만들었습니다."))))] };
 }
-const privacy = () => openSheet("개인정보 안내", h("p", {}, "이름, 연락처, 위치는 묻지 않습니다."), h("p", { class: "hint" }, "즐겨찾기, 저장한 조건, 설정은 이 기기에만 남습니다."), h("p", { class: "hint" }, "'익명 통계에 보태기'를 켰을 때만 고른 메뉴, 집에 있는 재료, 한 끼 예산, 나이대를 기기 무작위 번호와 함께 보냅니다. 알레르기는 보내지 않고, 보낸 기록은 31일 뒤 지워집니다."));
+const privacy = () => openSheet("개인정보 안내", h("p", {}, "이름, 연락처, 위치는 묻지 않습니다."), h("p", { class: "hint" }, "'AI로 더 찾기'에 쓴 말은 검색을 위해 Google(Gemini)과 네이버로 보냅니다. 이 앱은 쓴 말을 저장하지 않습니다."), h("p", { class: "hint" }, "즐겨찾기, 저장한 조건, 설정은 이 기기에만 남습니다."), h("p", { class: "hint" }, "'익명 통계에 보태기'를 켰을 때만 고른 메뉴, 집에 있는 재료, 한 끼 예산, 나이대를 기기 무작위 번호와 함께 보냅니다. 알레르기는 보내지 않고, 보낸 기록은 31일 뒤 지워집니다."));
 function askWipe() {
   openSheet("이 기기의 기록을 지울까요?", h("p", {}, "즐겨찾기, 저장한 조건, 나이대, 설정과 지금 식단이 모두 사라집니다. 되돌릴 수 없습니다."), h("p", { class: "hint" }, "익명 통계로 이미 보낸 기록은 31일 뒤 지워집니다."), act("wipe-all", "primary", () => {
     let done = true; try { Object.keys(localStorage).filter((k) => k.startsWith("mwohae-")).forEach((k) => localStorage.removeItem(k)); } catch { done = false; }
