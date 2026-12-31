@@ -290,7 +290,7 @@ function noSetup() {
 const gear = () => { const b = act("open-settings", "round gear", () => go("settings"), icon("gear")); b.setAttribute("aria-label", "설정"); return b; };
 function viewWelcome() {
   const kept = savedSetup(), fresh = (cls, t) => act("start", cls, () => { S = blank(); go("ask", 0); }, t);
-  return { cls: "welcome", body: [gear(), h("div", { class: "logo" }, h("img", { src: "./stickers/logo.jpg", alt: "뭐해먹장", width: 900, height: 900 })), h("div", { class: "crew" }, scrap("jangjji-1", "memo"), scrap("ssalnyang-main", "plaid"), scrap("pyogo-1", "dot")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
+  return { cls: "welcome", body: [gear(), h("div", { class: "logo" }, h("img", { src: "./stickers/logo-cut.webp", alt: "뭐해먹장", width: 664, height: 615 })), h("div", { class: "crew" }, scrap("jangjji-1"), scrap("ssalnyang-main"), scrap("pyogo-1")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
     // 세 단추는 크기가 같고, 먼저 누를 만한 것 하나만 노랗다. 예시만 작게 둔다.
     h("footer", { class: "foot" }, result && result.menu.length > 0 && act("resume", "ghost", () => go("home"), "보던 식단으로 돌아가기"), fresh(kept ? "ghost" : "primary", "식단 짜러 가기"), act("load", kept ? "primary" : "ghost", kept ? () => go("usual") : noSetup, "설정 불러오기"), act("demo", "text", demo, "예시로 보기"))] };
 }
