@@ -18,6 +18,7 @@
 import argparse
 import html
 import json
+import re
 import sys
 import webbrowser
 from datetime import datetime
@@ -31,7 +32,14 @@ PAGE = ROOT / "raw" / "gemini_prompts.html"
 APP_LIST = OUT_DIR.parent.parent / "photos-ai.js"  # yujin/mvp/mobile/photos-ai.js
 PACK_DIR = ROOT / "yujin" / "image-prompts"
 PARTS = PACK_DIR / "parts.json"
-PATTERNS = ("Gemini_Generated_Image_*", "gemini_generated_image_*")
+PATTERNS = ("Gemini_Generated_Image_*", "gemini_generated_image_*", "[RSNE][0-9][0-9][0-9]_*")
+NAMED = re.compile(r"^(?:gemini_generated_image_)?([RSNE])(\d{2,3})(?:_.+)?\.(?:png|jpe?g|webp)$", re.IGNORECASE)
+
+
+def file_id(name):
+    """파일 이름에 적힌 메뉴 번호. R093_배추속댓국.png → R93. 번호가 없으면 None."""
+    m = NAMED.match(name)
+    return f"{m[1].upper()}{int(m[2]):02d}" if m else None
 
 
 def template():
@@ -87,9 +95,20 @@ def do_import(src, crop, yes, only_id=None, part=None):
             sys.exit(f"{only_id} 는 이미 이미지가 있거나 없는 메뉴입니다.")
         seen.update(f.name for f in files[:-1])
         files = files[-1:]
+    # 이름에 번호가 있으면(R093_배추속댓국.png) 그 메뉴에 바로 붙이고, 없는 것만 내려받은 순서대로 붙인다.
+    left, named = {r["recipe_id"]: r for r in rows}, []
+    if not only_id:
+        for f in [f for f in files if file_id(f.name)]:
+            files.remove(f)
+            r = left.pop(file_id(f.name), None)
+            if r:
+                named.append((f, r))
+            else:
+                print(f"{f.name}  →  건너뜀 (이미 그림이 있거나, 이 몫이 아니거나, 같은 번호가 두 번)")
+        rows = list(left.values())
     if len(files) > len(rows):
         print(f"이미지 {len(files)}개가 남은 메뉴 {len(rows)}개보다 많습니다. 앞에서부터 {len(rows)}개만 씁니다.")
-    pairs = list(zip(files, rows))
+    pairs = named + list(zip(files, rows))
     for f, r in pairs:
         print(f"{f.name}  →  {r['recipe_id']} {r['name']}")
     if not yes:
@@ -138,7 +157,7 @@ p.pr{{margin:6px 0 0;color:#777;font-size:12px}} b.id{{font-family:monospace}}</
 <li>아래 [복사] → Gemini에 붙여넣고 보낸다.</li>
 <li>이미지가 나오면 <b>다운로드</b>. 마음에 안 들면 다시 만들어도 되지만 <b>내려받는 건 메뉴당 1장만</b>.</li>
 <li><b>위에서부터 순서대로</b>. 건너뛰면 그림과 메뉴 짝이 어긋난다. 못 만든 메뉴가 있으면 번호를 적어 알려 주기.</li>
-</ol>끝나면 내려받은 <code>Gemini_Generated_Image_*.png</code> 파일을 <b>이름 그대로</b> 압축해서 팀장에게 보낸다. 별 표시 자르기·이름 붙이기는 팀장 쪽 스크립트가 한다.</div>
+</ol>내려받은 그림은 이름을 <b>R000_요리 이름.png</b> 으로 바꾼다(번호 세 자리, 예: <code>R093_배추속댓국.png</code>). 끝나면 압축해서 팀장에게 보낸다. 별 표시 자르기는 팀장 쪽 스크립트가 한다.</div>
 <p>[복사]를 누른 줄은 흐려진다. 새로고침하면 다시 진해지니 어디까지 했는지 따로 적어 두면 좋다.</p>
 <ol>{cards}</ol>
 <script>function cp(b){{navigator.clipboard.writeText(b.parentNode.nextSibling.textContent);b.textContent='복사됨';b.closest('li').classList.add('done')}}</script>"""

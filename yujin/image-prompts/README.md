@@ -17,7 +17,8 @@
 2. 레퍼런스 3장(`ref3.jpg`, `ref5.jpg`, `ref1.png`)을 팀장에게 받는다. **남의 게임 화면이라 깃에 올리지 않는다** (AGENTS.md 규칙 3).
 3. 메뉴마다: Gemini **새 채팅** → 레퍼런스 3장을 ref3 → ref5 → ref1 순서로 첨부 → [복사] 붙여넣기 → 보내기 → **다운로드**.
 4. **위에서부터 순서대로**, 메뉴당 **1장만** 내려받는다. 다시 만들어도 되지만 내려받는 건 마음에 드는 1장. 못 만든 메뉴가 있으면 ID를 적어 둔다.
-5. 다 했으면 내려받은 `Gemini_Generated_Image_*.png`를 **이름 그대로** 압축해 팀장에게 보낸다.
+5. 내려받은 그림의 이름을 **`R000_요리 이름.png`** 으로 바꾼다. 번호는 세 자리로 맞추고, 요리 이름은 복사 페이지에 적힌 그대로 쓴다. 예: R93 배추속댓국 → `R093_배추속댓국.png`, S01 → `S001_….png`
+6. 다 했으면 압축해 팀장에게 보낸다.
 
 ## 한도
 
@@ -32,7 +33,7 @@ python scripts/gemini_manual.py import --part 2 --from <압축 푼 폴더>      
 python scripts/gemini_manual.py import --part 2 --from <압축 푼 폴더> --yes    # 실제로 넣기
 ```
 
-내려받은 시간 순서대로 그 몫의 메뉴에 붙이고, 아래 14%를 잘라 오른쪽 아래 Gemini 별 표시를 없앤 뒤 `yujin/mvp/mobile/photos/ai/`에 넣는다. 앱에는 "AI 그림"으로 표시한다 (AGENTS.md 규칙 4).
+이름에 번호가 있으면 그 번호의 메뉴에 붙이고, 없으면(`Gemini_Generated_Image_*`) 내려받은 시간 순서대로 붙인다. 그다음 아래 14%를 잘라 오른쪽 아래 Gemini 별 표시를 없앤 뒤 `yujin/mvp/mobile/photos/ai/`에 넣는다. 앱에는 "AI 그림"으로 표시한다 (AGENTS.md 규칙 4).
 
 ## 프롬프트
 
