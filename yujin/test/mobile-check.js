@@ -1,4 +1,4 @@
-// 실행: node yujin/test/mobile-check.js [캡처를 저장할 폴더] [한 갈래만: 질문·예시·추가·저장]
+// 실행: node yujin/test/mobile-check.js [캡처를 저장할 폴더] [한 갈래만: 질문·예시·추가·저장·나이·설정·글씨1·글씨2, 쉼표로 여럿]
 // Chrome을 화면 없이 띄워 모바일 앱을 실제로 누른다. 추가 설치가 필요 없다.
 const { spawn } = require("child_process"), http = require("http"), fs = require("fs"), path = require("path"), os = require("os");
 const ROOT = path.join(__dirname, "../mvp"), OUT = process.argv[2];
@@ -34,7 +34,7 @@ async function session(w, flow) {
   if (flow !== "나이") await send("Page.addScriptToEvaluateOnNewDocument", { source: `try{if(!localStorage.getItem("mwohae-profile"))localStorage.setItem("mwohae-profile",'{"asked":true}')}catch(e){}` });
   await send("Page.navigate", { url }); for (let i = 0; i < 60 && !(await js(`!!document.querySelector("#start")`)); i++) await sleep(100);
 
-  try { await ({ 질문: asks, 예시: trip, 추가: extras, 저장: keeps, 나이: ages })[flow]({ w, js, click, say, txt, num, look, settle, home, goBack, send, server }); } catch (e) { ok(w, `${flow} 시험 중단`, false, e.message); await shot("중단-" + flow); }
+  try { await ({ 질문: asks, 예시: trip, 추가: extras, 저장: keeps, 나이: ages, 설정: prefs, 글씨1: (t) => fonts(t, ["크게"]), 글씨2: (t) => fonts(t, ["아주 크게"]) })[flow]({ w, js, click, say, txt, num, look, settle, home, goBack, send, server }); } catch (e) { ok(w, `${flow} 시험 중단`, false, e.message); await shot("중단-" + flow); }
   const real = errors.filter((e) => !/ERR_CONNECTION_REFUSED/.test(e)); ok(w, `${flow}: 콘솔 오류·404 0건`, !real.length, real.join(" / ")); ws.close(); server.closeAllConnections(); server.close();
 }
 
@@ -70,6 +70,9 @@ async function asks({ w, js, click, say, txt, num, look, home, goBack }) {
   ok(w, "추천: 점수는 50·30·20을 넘지 않고 합이 맞음", await js(`picks.every(x=>x.score.have<=50&&x.score.cost<=30&&x.score.tools<=20&&Math.abs(x.score.have+x.score.cost+x.score.tools-x.total)<0.01)`));
   ok(w, "추천에 달걀·버섯·고기·없는 도구가 없음", await js(`picks.every(x=>!x.r.ingredients.some(i=>["egg","oyster_m","enoki","button_m","king_oyster","shiitake","pork","ham","chicken","beef"].includes(i.ingredient_id))&&!Planner.blockReason(x.r,D,cond()))`));
   ok(w, "추천: 집에 있는 양파·두부는 가진 재료로 셈", await js(`picks.every(x=>x.own.every(id=>["onion","tofu"].includes(id))&&x.own.length===x.r.ingredients.filter(i=>["onion","tofu"].includes(i.ingredient_id)).length)`));
+  ok(w, "추천 화면에 점수가 안 보임", await js(`!/\\d\\s*점|점수/.test(app.textContent)`));
+  await js(`pickAt=picks.findIndex(x=>x.own.length&&x.extra);render()`); await look("11a0-집재료추천"); await click("#pick-ok");
+  ok(w, "추천에서 연 레시피 값 = 더 사야 할 돈, 집에 있는 재료는 0원", await js(`(()=>{const x=picks[pickAt],t=app.querySelector(".card.sun b").textContent,n=[...app.querySelectorAll(".irow .won")].filter(e=>e.textContent==="집에 있음").length;return x.own.length>0&&t===won(x.extra)&&n===x.own.length})()`), await js(`picks[pickAt].r.name+" "+app.querySelector(".card.sun b").textContent`)); await look("11a1-집재료레시피"); await goBack(); await js("pickAt=0;render()");
   await look("11a-한끼추천"); await click("#pick-next"); ok(w, "다른 메뉴 → 다음 점수 메뉴", await js(`document.querySelector("#pick-name").textContent===picks[1].r.name&&document.querySelector("#pick-at").textContent==="2/"+picks.length`)); await look("11b-다른메뉴");
   await click("#pick-ok"); ok(w, "이 메뉴로 할게요 → 레시피", (await txt("#app h1")) === (await js("picks[1].r.name"))); await goBack(); ok(w, "레시피에서 돌아오면 보던 추천 그대로", await js(`document.querySelector("#pick-name").textContent===picks[1].r.name`));
   await js(`pickAt=picks.length-1;render()`); await click("#pick-next"); ok(w, "마지막에서 다른 메뉴 → 처음으로", await js(`document.querySelector("#pick-name").textContent===picks[0].r.name`));
@@ -220,6 +223,8 @@ async function trip({ w, js, click, say, txt, num, look, settle, home, goBack, s
 }
 
 // 5. 나이대 질문과 첫 화면 소식 (jiwon 통계)
+// 예시 소식(가짜 데이터). 나이 갈래와 글씨 갈래에서 함께 쓴다.
+const fake = `{day:"2026-12-31",source:"template",messages:[{kind:"yesterday",text:"어제 하루 21명이 식단을 짰어요. 두부 양파 덮밥이 14명에게 골라졌어요!",basis:"12월 30일"},{kind:"likes",text:"요즘 좋아요가 많은 메뉴는 두부 양파 덮밥이에요.",basis:"최근 7일"},{kind:"have",text:"냉장고에 가장 많이 있는 재료는 달걀이에요.",basis:"최근 7일"},{kind:"budget",group:{age:"20대"},text:"20대는 한 끼 예산을 보통 4,900원으로 잡아요.",basis:"최근 30일 15명"},{kind:"budget",group:{age:"30대"},text:"30대는 한 끼 예산을 보통 5,100원으로 잡아요.",basis:"최근 30일 19명"}],data:{yesterday:{day:"2026-12-30",people:21,meals:60,topMenus:[]},likes:[{id:"R01",name:"두부 양파 덮밥",n:6},{id:"R02",name:"x",n:3}],have:[{id:"egg",name:"달걀",n:22},{id:"kimchi",name:"김치",n:15}],budgets:[{age:"20대",n:15,avg:4900},{age:"30대",n:19,avg:5100}],windows:{budgets:"최근 30일"}}}`;
 async function ages({ w, js, click, txt, look }) {
   const prof = () => js(`JSON.parse(localStorage.getItem("mwohae-profile")||"null")`), sent = [];
   ok(w, "처음 쓰는 사람에게 나이대를 예산 바로 앞에서 물음", await js(`(()=>{const l=asking();return l.includes(10)&&l.indexOf(10)===l.length-2})()`));
@@ -231,7 +236,6 @@ async function ages({ w, js, click, txt, look }) {
   ok(w, "성별은 묻지 않음", !(await txt("#app")).includes("성별"));
   await js(`window.__api=[];const f=window.fetch;window.fetch=(u,o)=>{if(String(u).includes("/api/"))__api.push(u);return f(u,o)};Stats.plan(5000,["R01"],["egg"]);Stats.fav("R01",true)`);
   ok(w, "내 컴퓨터에서 열면 /api로 보내지 않음", (await js(`__api.length`)) === 0);
-  const fake = `{day:"2026-12-31",source:"template",messages:[{kind:"yesterday",text:"어제 하루 21명이 식단을 짰어요. 두부 양파 덮밥이 14명에게 골라졌어요!",basis:"12월 30일"},{kind:"likes",text:"요즘 좋아요가 많은 메뉴는 두부 양파 덮밥이에요.",basis:"최근 7일"},{kind:"have",text:"냉장고에 가장 많이 있는 재료는 달걀이에요.",basis:"최근 7일"},{kind:"budget",group:{age:"20대"},text:"20대는 한 끼 예산을 보통 4,900원으로 잡아요.",basis:"최근 30일 15명"},{kind:"budget",group:{age:"30대"},text:"30대는 한 끼 예산을 보통 5,100원으로 잡아요.",basis:"최근 30일 19명"}],data:{yesterday:{day:"2026-12-30",people:21,meals:60,topMenus:[]},likes:[{id:"R01",name:"두부 양파 덮밥",n:6},{id:"R02",name:"x",n:3}],have:[{id:"egg",name:"달걀",n:22},{id:"kimchi",name:"김치",n:15}],budgets:[{age:"20대",n:15,avg:4900},{age:"30대",n:19,avg:5100}],windows:{budgets:"최근 30일"}}}`;
   await js(`newsCache=${fake};go("welcome")`);
   ok(w, "첫 화면에는 통계 카드가 없음", !(await js(`!!document.querySelector("#news,.news")`)));
   await js(`demo()`); for (let i = 0; i < 80 && !(await js(`!!document.querySelector("#go-shop,#fix")`)); i++) await js("new Promise(r=>setTimeout(r,100))");
@@ -253,10 +257,45 @@ async function ages({ w, js, click, txt, look }) {
   await click("#tab-journal"); ok(w, "소식이 없으면 가계부 또래 칸도 없음", !(await js(`!!document.querySelector("#peers")`)));
 }
 
+// 글씨 크기마다 주요 화면을 모두 열어 본다. 오래 걸려서 크기별로 나눠 돌리고, 움직임을 줄여 기다리지 않게 한다.
+async function fonts({ w, js, look, home }, list) {
+  const seg = async (id, t) => { await js(`[...document.querySelectorAll("#${id} .pick")].find(b=>b.textContent==="${t}").click()`); };
+  await js("Prefs.set({still:true});demo()"); await home(); await js('go("settings")'); await js(`newsCache=${fake}`);
+  // 글씨 크기를 바꿔도 주요 화면이 넘치지 않는다.
+  const wide = () => js(`document.querySelector("#set-size b").getBoundingClientRect().height`), h0 = await wide();
+  for (const size of list) {
+    await js(`go("settings")`); await seg("set-size", size); if (size === "아주 크게") ok(w, "아주 크게를 고르면 글씨가 1.2배", Math.abs((await wide()) / h0 - 1.2) < .03);
+    await look(`62-설정-${size}`); for (const n of ["home", "shop", "recipes", "trend", "journal", "plan", "saved"]) { await js(`go("${n}")`); await look(`63-${n}-${size}`);
+      if (n === "home") ok(w, `${size}: 장보러 가기를 사진이 가리지 않음`, await js(`(()=>{const e=document.querySelector("#go-shop"),r=document.createRange();r.selectNodeContents(e);const b=r.getBoundingClientRect();return [...document.querySelectorAll(".banner .plate")].every(p=>{const q=p.getBoundingClientRect();return !q.width||q.left>=b.right-1})})()`));
+      if (n === "shop") ok(w, `${size}: 재료 이름이 세로로 쪼개지지 않음`, await js(`[...document.querySelectorAll(".shop .name b")].every(e=>{const s=getComputedStyle(e),r=e.getBoundingClientRect();return r.height<parseFloat(s.fontSize)*Prefs.get().size*3.2})`), await js(`"이름 칸 "+Math.round(Math.min(...[...document.querySelectorAll(".shop .grow")].map(e=>e.getBoundingClientRect().width)))+"px, 가장 긴 이름 높이 "+Math.round(Math.max(...[...document.querySelectorAll(".shop .name b")].map(e=>e.getBoundingClientRect().height)))+"px"`)); }
+    await js(`go("recipe",{id:result.menu[0].recipe_id,at:0})`); await look(`63-recipe-${size}`); await js(`suggest()`); await look(`63-pick-${size}`); for (const i of await js("asking()")) { await js(`go("ask",${i})`); await look(`63-ask${i}-${size}`); } await js(`go("home");mealSheet(0)`); await look(`63-창-${size}`); await js("closeSheet()");
+  }
+}
+async function prefs({ w, js, click, txt, look, home, goBack }) {
+  const kept = () => js(`JSON.parse(localStorage.getItem("mwohae-prefs")||"null")`);
+  await js("demo()"); await home(); ok(w, "이번 식단: 알레르기 안내는 참고 안에만", await js(`(()=>{const l=[...app.querySelectorAll("p")].filter(e=>e.textContent.includes("재료 표시를 꼭 확인"));return l.length===1&&!!l[0].closest(".about")})()`));
+  await click("#tab-shop"); ok(w, "장보기: 누르는 법 안내 문장이 없음", !/값이 다르면 재료 이름을/.test(await txt("#app")));
+  await click("#tab-journal"); await look("60-톱니바퀴"); ok(w, "월 리포트 오른쪽 위에 설정 단추", await js(`(()=>{const r=document.querySelector("#open-settings").getBoundingClientRect(),p=document.querySelector("#phone").getBoundingClientRect(),t=document.querySelector(".top h1").getBoundingClientRect();return r.left>=t.right-1&&r.right>p.right-40&&r.top<p.top+110})()`));
+  ok(w, "예시 기록 안내는 가계부와 참고 사이에 글씨로만", await js(`(()=>{const e=document.querySelector("#example"),s=getComputedStyle(e);return e.previousElementSibling.id==="month"&&e.nextElementSibling.classList.contains("about")&&s.borderTopWidth==="0px"&&s.backgroundColor==="rgba(0, 0, 0, 0)"})()`)); await js("app.scrollTop=app.scrollHeight"); await look("60b-기록-아래");
+  await click("#open-settings"); await look("61-설정"); ok(w, "설정: 내 정보가 맨 위, 글씨 모양은 없음", (await js(`[...app.querySelectorAll("h2")].map(e=>e.textContent).join()`)) === "내 정보,글씨,소리,화면,앱 정보" && !/모양/.test(await txt("#app"))); ok(w, "설정: 소리는 처음에 꺼져 있고 음악은 준비 중이라고 알림", (await txt("h1")) === "설정" && await js(`["bgm","fx"].every(k=>document.querySelector("#set-"+k).getAttribute("aria-checked")==="false"&&document.querySelector("#set-"+k+"Vol").disabled)`) && (await txt("#set-bgm")).includes("준비 중"));
+  await js(`window.__o=0;const o=AudioContext.prototype.createOscillator;AudioContext.prototype.createOscillator=function(){__o++;return o.call(this)}`);
+  await click("#set-awake"); ok(w, "효과음이 꺼져 있으면 소리를 내지 않음", (await js("__o")) === 0); await click("#set-awake");
+  await click("#set-fx"); await click("#set-bgm"); ok(w, "효과음을 켜면 누를 때 소리가 남", (await js("__o")) >= 1); await js(`(()=>{for(const [k,v] of [["bgmVol",30],["fxVol",80]]){const e=document.querySelector("#set-"+k);e.value=v;e.dispatchEvent(new Event("input"));e.dispatchEvent(new Event("change"))}})()`);
+  const a = await kept(); ok(w, "소리 켬·크기가 이 기기에 남음", a.fx && a.bgm && a.bgmVol === 30 && a.fxVol === 80, JSON.stringify(a));
+  await click("#set-still"); ok(w, "움직임 줄이기가 바로 먹음", await js(`calm()&&document.documentElement.classList.contains("still")`)); await click("#set-still");
+  await js(`window.__w=[];Object.defineProperty(navigator,"wakeLock",{configurable:true,value:{request:async()=>{__w.push("on");return {release:async()=>{__w.push("off")}}}}})`);
+  await js(`go("cook",{id:result.menu[0].recipe_id,at:0})`); await js("new Promise(r=>setTimeout(r,100))"); const w1 = await js("__w.join()"); await goBack(); ok(w, "요리 화면에서만 화면을 켜 두고 나오면 풂", w1 === "on" && (await js("__w.join()")) === "on,off");
+  await js(`localStorage.setItem("mwohae-prefs",'{"size":9,"still":true,"fxVol":"x"}');location.reload()`); for (let i = 0; i < 60 && !(await js(`!!document.querySelector("#start")`).catch(() => false)); i++) await js("new Promise(r=>setTimeout(r,100))").catch(() => 0);
+  ok(w, "다시 열면 저장한 설정을 쓰고, 깨진 값만 처음 값", await js(`Prefs.get().size===1&&Prefs.get().still===true&&Prefs.get().fxVol===50`));
+  await js("demo()"); await home(); await js(`favs=["R01"];localStorage.setItem("mwohae-favs",'["R01"]');go("settings")`); await click("#set-privacy"); await look("64-개인정보"); await js("closeSheet()"); await click("#set-credits"); await look("65-출처"); await js("closeSheet()"); await click("#set-age"); await look("66-나이대"); await js("closeSheet()");
+  await click("#set-wipe"); await look("67-지우기"); await click("#wipe-no"); ok(w, "그만두면 지우지 않음", (await js(`localStorage.getItem("mwohae-favs")`)) !== null);
+  await click("#set-wipe"); await click("#wipe-all"); ok(w, "모두 지우면 기록이 없고 첫 화면으로", await js(`now.n==="welcome"&&!result&&!favs.length&&Prefs.get().still===false&&!Object.keys(localStorage).some(k=>k.startsWith("mwohae-"))`)); await goBack(); ok(w, "지운 뒤 뒤로 가도 앱이 멈추지 않음", await js(`app.childElementCount>0`));
+}
+
 (async () => {
   const kill = setTimeout(() => { console.error("시간 초과"); running.forEach((c) => c.kill()); process.exit(2); }, 240000);
   // Chrome을 한꺼번에 네 개까지만 띄운다. 더 띄우면 느려져 멀쩡한 시험이 "응답 없음"으로 멈춘다.
-  const jobs = [[390, "예시"], [320, "예시"], [390, "질문"], [320, "질문"], [390, "추가"], [320, "추가"], [390, "저장"], [320, "저장"], [390, "나이"], [320, "나이"]].filter(([, f]) => !process.argv[3] || f === process.argv[3]); const worker = async () => { while (jobs.length) { const [w, f] = jobs.shift(); await session(w, f).catch((e) => ok(w, f + " 시험 중단", false, e.message)); } };
+  const jobs = [[390, "예시"], [320, "예시"], [390, "질문"], [320, "질문"], [390, "추가"], [320, "추가"], [390, "저장"], [320, "저장"], [390, "나이"], [320, "나이"], [390, "설정"], [320, "설정"], [390, "글씨1"], [320, "글씨1"], [390, "글씨2"], [320, "글씨2"]].filter(([, f]) => !process.argv[3] || process.argv[3].split(",").includes(f)); const worker = async () => { while (jobs.length) { const [w, f] = jobs.shift(); await session(w, f).catch((e) => ok(w, f + " 시험 중단", false, e.message)); } };
   try { await Promise.all(Array.from({ length: 4 }, worker)); }
   finally { clearTimeout(kill); running.forEach((c) => c.kill()); }
   for (const [w, n, p, m] of results.sort((a, b) => b[0] - a[0])) console.log(`| ${w}px | ${n} | ${p ? "통과" : "실패"} | ${m} |`);

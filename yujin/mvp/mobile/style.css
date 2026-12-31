@@ -203,7 +203,6 @@ button.map { display:block; width:100%; padding:0; } .glass { position:absolute;
 /* 한 끼 추천 (2026-12-29) */
 .pick-card .plate { width:84px; height:84px; flex:none; } .pick-card .line { gap:14px; align-items:center; } .pick-card h1 { margin:0; font-size:26px; }
 .pick-total { margin:12px 0 0; display:flex; align-items:baseline; gap:4px; flex-wrap:wrap; } .pick-total strong { font-family:var(--hand); font-size:34px; } .pick-total .tag { min-height:30px; margin-left:auto; font-size:14px; }
-.scorebar + .scorebar { margin-top:14px; } .scorebar .line { align-items:baseline; } .scorebar .track { display:block; height:12px; border:var(--edge); border-radius:7px; overflow:hidden; background:#fffaf0; margin:6px 0 4px; }
 .pick-view .foot .two { margin-top:8px; align-items:center; } .pick-view .foot .ghost { width:100%; min-height:46px; display:inline-flex; align-items:center; justify-content:center; gap:6px; } .pick-view .foot .ghost .icon { width:18px; }
 /* AI 그림은 세로(3:4)라 둥글게 자를 때 음식이 가운데 오도록 조금 아래를 본다 */
 .plate.ai img { object-position:50% 58%; }
@@ -272,3 +271,17 @@ p, small, summary, .line > span, .grow, .right, .lead { -webkit-text-stroke:.4px
 .trend .index button:nth-child(2){background:#c8ebbd}
 .trend .index button:last-child{background:#bfe3fc}
 .trend section{scroll-margin-top:20px}
+/* 설정: 글씨 크기는 화면을 통째로 키워 글자가 칸을 넘지 않게 한다. 아래 메뉴는 그대로 둔다 */
+#app, #sheet, #toast { zoom:var(--zoom, 1); }
+:root.still *, :root.still *::before, :root.still *::after { animation:none !important; transition:none !important; }
+.gear .icon { width:26px; height:26px; }
+.settings { padding:4px 16px; } .setrow { width:100%; min-height:60px; padding:10px 0; display:flex; align-items:center; gap:12px; text-align:left; } .setrow b { font-family:var(--hand); font-size:16px; } .setrow.tall { display:block; } .setrow .seg { margin:8px 0 2px; } .setrow .seg .pick { padding:0 4px; }
+.switch { position:relative; flex:none; width:54px; height:32px; border:var(--edge); border-radius:16px; background:#efdcc2; transition:background .15s; } .switch::after { content:""; position:absolute; left:3px; top:3px; width:22px; height:22px; border:var(--edge); border-radius:50%; background:#fffaf0; transition:left .15s; } [aria-checked=true] > .switch { background:var(--yellow); } [aria-checked=true] > .switch::after { left:25px; }
+.settings > .volume { border-top:0; min-height:46px; padding:0 0 8px; } .volume input { flex:1; min-width:0; margin:0; } .volume input:disabled { opacity:.35; } .volume output { width:48px; text-align:right; font-weight:700; }
+/* 좁은 화면에서 글씨를 키우면 끼니 줄을 두 줄로 나누고 요일 칸을 양옆으로 넓힌다 */
+@media (max-width:400px) { :root.big [data-slot] { flex-wrap:wrap; } :root.big [data-slot] > .name { flex:1 1 calc(100% - 150px); } :root.big [data-slot] > .name + b { flex:0 0 calc(100% - 72px); text-align:right; }
+  :root.big .banner .trio { display:none; } :root.big .shop { flex-wrap:wrap; } :root.big .shop > .grow { flex:1 1 calc(100% - 110px); } :root.big .shop > .right { flex:1 0 calc(100% - 72px); display:flex; justify-content:flex-end; align-items:baseline; gap:8px; } }
+@media (max-width:350px) { :root.big .days, :root.big .strip { margin-left:-8px; margin-right:-8px; } :root.big .strip b { width:32px; height:32px; } }
+/* '요즘' 탭의 제목과 그림은 화면 폭에 맞춘 크기라, 글씨를 키워도 폭을 넘지 않게 되돌린다 */
+:root.big .mast h1 { font-size:calc(14cqw / var(--zoom)); -webkit-text-stroke-width:calc(1.8cqw / var(--zoom)); } :root.big .trend .lead h2 { font-size:calc(6.65cqw / var(--zoom)); }
+:root.big .trend .tilecard .plate { width:calc(29cqw / var(--zoom)); height:calc(29cqw / var(--zoom)); } :root.big #trend-likes .tilecard:first-child .plate { width:calc(39cqw / var(--zoom)); height:calc(39cqw / var(--zoom)); }
