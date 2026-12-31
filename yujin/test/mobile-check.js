@@ -226,7 +226,7 @@ async function trip({ w, js, click, say, txt, num, look, settle, home, goBack, s
 // 5. 나이대 질문과 첫 화면 소식 (jiwon 통계)
 // 예시 소식(가짜 데이터). 나이 갈래와 글씨 갈래에서 함께 쓴다.
 const fake = `{day:"2026-12-31",source:"template",messages:[{kind:"yesterday",text:"어제 하루 21명이 식단을 짰어요. 두부 양파 덮밥이 14명에게 골라졌어요!",basis:"12월 30일"},{kind:"likes",text:"요즘 좋아요가 많은 메뉴는 두부 양파 덮밥이에요.",basis:"최근 7일"},{kind:"have",text:"냉장고에 가장 많이 있는 재료는 달걀이에요.",basis:"최근 7일"},{kind:"budget",group:{age:"20대"},text:"20대는 한 끼 예산을 보통 4,900원으로 잡아요.",basis:"최근 30일 15명"},{kind:"budget",group:{age:"30대"},text:"30대는 한 끼 예산을 보통 5,100원으로 잡아요.",basis:"최근 30일 19명"}],data:{yesterday:{day:"2026-12-30",people:21,meals:60,topMenus:[]},likes:[{id:"R01",name:"두부 양파 덮밥",n:6},{id:"R02",name:"x",n:3}],have:[{id:"egg",name:"달걀",n:22},{id:"kimchi",name:"김치",n:15}],budgets:[{age:"20대",n:15,avg:4900},{age:"30대",n:19,avg:5100}],windows:{budgets:"최근 30일"}}}`;
-async function ages({ w, js, click, txt, look }) {
+async function ages({ w, js, click, txt, look, send }) {
   const prof = () => js(`JSON.parse(localStorage.getItem("mwohae-profile")||"null")`), sent = [];
   ok(w, "처음 쓰는 사람에게 나이대를 예산 바로 앞에서 물음", await js(`(()=>{const l=asking();return l.includes(10)&&l.indexOf(10)===l.length-2})()`));
   await js(`go("ask",10)`); await look("50-나이대");
@@ -248,6 +248,13 @@ async function ages({ w, js, click, txt, look }) {
   await click("#share"); ok(w, "보태기를 끄면 익명 번호도 지움", (await prof()).share === false && (await js(`localStorage.getItem("mwohae-device")`)) === null);
   await js("closeSheet()"); await js(`Stats.setProfile({age:"20대"})`);
   await click("#tab-trend"); await look("53-요즘탭");
+  // 태블릿·PC에서는 창이 앱보다 넓다. 글자는 창이 아니라 앱 폭에 맞아야 한다.
+  for (const [wide, size] of [[768, 1], [1440, 1], [1440, 1.2], [w, 1.2]]) {
+    await send("Emulation.setDeviceMetricsOverride", { width: wide, height: 844, deviceScaleFactor: 1, mobile: wide === w }); await js(`Prefs.set({size:${size}});render(true)`); await sleep(150); await look(`53-요즘탭-${wide}-${size}`);
+    const cut = await js(`(()=>{const p=document.querySelector("#phone").getBoundingClientRect(),out=[];for(const e of document.querySelectorAll(".mast h1,.mast .scrap,.issue,.lead h2,.lead small,.lead b,.index button,.tilecard b,.tilecard small,#trend-yesterday b")){const g=document.createRange();g.selectNodeContents(e);const r=g.getBoundingClientRect(),q=e.getBoundingClientRect();if(Math.max(r.right,q.right)>p.right+1||Math.min(r.left,q.left)<p.left-1||e.scrollWidth>e.clientWidth+2&&getComputedStyle(e).display!=="inline")out.push((e.textContent||e.className).slice(0,12)+" "+Math.round(r.width)+"/"+Math.round(p.width))}return out.join(", ")})()`);
+    ok(w, `요즘: 창 ${wide}px, 글씨 ${size}배에서 글자가 앱 밖으로 잘리지 않음`, !cut, cut);
+  }
+  await send("Emulation.setDeviceMetricsOverride", { width: w, height: w === 320 ? 640 : 844, deviceScaleFactor: 2, mobile: true }); await js("Prefs.set({size:1});render(true)"); await sleep(150);
   ok(w, "아래 탭 이름은 14px 이상", await js(`[...document.querySelectorAll(".tab-name")].every(e=>parseFloat(getComputedStyle(e).fontSize)>=14)`)); ok(w, "아래 탭 아이콘마다 이름", (await js(`[...document.querySelectorAll("#tabs .tab-name")].map(e=>e.textContent).join()`)) === "식단,장보기,레시피,요즘,기록" && await js(`[...document.querySelectorAll("#tabs .tab")].every(b=>{const n=b.querySelector(".tab-name").getBoundingClientRect(),r=b.getBoundingClientRect();return n.left>=r.left-1&&n.right<=r.right+1&&n.bottom<=r.bottom+1})`));
   ok(w, "아래 탭 다섯 개에 '요즘'이 있음", (await js(`document.querySelectorAll("#tabs .tab").length`)) === 5 && await js(`now.n==="trend"`) && (await txt("h1")).includes("요즘 뭐해먹장"));
   ok(w, "요즘: 좋아요 많은 메뉴를 레시피 카드로", (await js(`document.querySelectorAll("#trend-likes .tilecard").length`)) >= 1 && (await txt("#trend-likes")).includes("♥ 6명"));
