@@ -793,7 +793,7 @@ function viewSettings() {
   const group = (title, ...rows) => [h("h2", {}, title), h("div", { class: "card list settings" }, rows)];
   return { cls: "set-view", body: [back("설정"),
     group("내 정보", link("set-usual", "저장한 식단 조건", "알레르기, 부엌, 양념 등", () => savedSetup() ? go("usual") : noSetup()), Stats.AGES.length > 0 && link("set-age", "나이대와 익명 통계", "", openAge), link("set-wipe", "이 기기의 기록 지우기", "즐겨찾기, 저장한 조건, 설정", askWipe)),
-    group("글씨", choice("set-size", "크기", "size", [[1, "보통"], [1.1, "크게"], [1.2, "아주 크게"]])),
+    group("글씨", choice("set-size", "크기", "size", [[1, "보통"], [1.1, "크게"], [1.2, "아주 크게"]]), h("p", { class: "hint", id: "font-help" }, "글꼴이 다르게 보이나요? 삼성 인터넷이라면 브라우저 설정의 실험실에서 “기기 글꼴을 웹페이지에 사용”을 끄고 다시 열어 주세요.")),
     group("소리", onoff("bgm", "배경음악", ""), volume("bgmVol", "bgm", "배경음악 크기"), onoff("fx", "효과음", "누를 때와 장보기를 마칠 때"), volume("fxVol", "fx", "효과음 크기")),
     group("화면", onoff("awake", "요리할 때 화면 켜 두기", navigator.wakeLock ? "요리 화면에서만 켜져 있어요" : "이 브라우저에서는 쓸 수 없어요"), onoff("still", "움직임 줄이기", "화면이 미끄러지거나 튀지 않아요")),
     group("앱 정보", link("set-privacy", "개인정보 안내", "", privacy), link("set-credits", "출처", "그림, 글꼴, 소리", () => openSheet("출처", credits(), h("p", { class: "hint" }, "글꼴은 Mona12(Monad ABXY)와 Pretendard를 고쳐 썼습니다. 모두 OFL 라이선스입니다."), h("p", { class: "hint", id: "sound-credit" }, "배경음악과 버튼 효과음은 팀원이 AI(ChatGPT)로 만들었습니다."))))] };
