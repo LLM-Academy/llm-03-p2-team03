@@ -16,7 +16,8 @@ let favs = []; try { favs = JSON.parse(localStorage.getItem("mwohae-favs")) || [
 const Stats = window.MwohaeStats || { AGES: [], profile: () => ({ age: null, share: false, asked: true }), setProfile() {}, stopSharing() {}, plan() {}, fav() {}, insights: async () => ({ messages: [] }) };
 const AGE = 10, ageNow = () => { const p = Stats.profile(); return { age: p.age || "", share: !!p.share, askAge: !p.asked && Stats.AGES.length > 0 }; };
 
-const blank = () => ({ adults: 1, kids: 0, days: [], meals: [], themes: [], noTheme: false, dropped: [], asked: 0, budget: 30000, tools: [], maxMinutes: 30, diet: null, allergies: [], noAllergy: false, allergyText: "", dislikes: [], base: D.delivery_base.price, slots: [], prices: {}, soldOut: [], bought: {}, have: [], pantry: D.seasonings.map((s) => s.seasoning_id), cooked: {}, finished: false, paid: null , ...ageNow() });
+// 처음부터 많이 고를 만한 값을 켜 둔다. "계속"만 눌러도 식단이 나온다(2026-12-30 멘토 피드백).
+const blank = () => ({ adults: 1, kids: 0, days: [0, 1, 2, 3, 4], meals: [2], themes: [], noTheme: true, dropped: [], asked: 0, budget: 30000, tools: ["전자레인지", "프라이팬", "냄비"], maxMinutes: 30, diet: "", allergies: [], noAllergy: true, allergyText: "", dislikes: [], base: D.delivery_base.price, slots: [], prices: {}, soldOut: [], bought: {}, have: [], pantry: D.seasonings.map((s) => s.seasoning_id), cooked: {}, finished: false, paid: null , ...ageNow() });
 
 // 글자는 모두 textContent로 넣어, 입력한 말이 화면 코드로 실행되지 않게 한다.
 function h(tag, attrs, ...kids) {
@@ -77,7 +78,9 @@ window.addEventListener("popstate", (e) => {
 });
 function render(keep) {
   // 첫 화면에서 새로 고르다가 그만두고 돌아오면, 보던 식단의 조건을 되살린다.
-  if (planned && !["welcome", "ask", "usual", "fix"].includes(now.n)) S = planned;
+  // 추천 화면과 거기서 연 레시피는 방금 답한 조건(draft)을 쓴다. 안 그러면 새로 고른 알레르기가 버려진다.
+  if (draft && (now.n === "pick" || (now.n === "recipe" && now.a.pick))) S = draft;
+  else if (planned && !["welcome", "ask", "usual", "fix"].includes(now.n)) S = planned;
   const y = app.scrollTop, from = app.querySelector(".progress i")?.style.width, how = keep === true ? "" : way; way = ""; $("#cheer")?.remove();
   if (leaveView) { leaveView(); leaveView = null; }
   const v = VIEWS[now.n](now.a);
@@ -237,7 +240,7 @@ const ASK = [
     h("div", { class: "grid2" }, [["", "🍽️", "없어요"], ["채식", "🥕", "채식"], ["돼지고기 제외", "🐖", "돼지고기 제외"], ["해산물", "🐟", "해산물까지"]].map(([v, e, n]) => pick("tile", S.diet === v, () => { S.diet = v; }, h("span", { class: "emo", "aria-hidden": "true" }, e), mark(), h("b", {}, n)))),
     about("채식은 고기, 생선, 달걀을 뺍니다. 해산물까지는 고기만 뺍니다.")] },
   { q: "못 먹는 것이 있나요?", ok: () => S.noAllergy || S.allergies.length || S.dislikes.length || S.allergyText.trim(), no: "하나 이상 고르세요. 없으면 '다 잘 먹어요'를 누르세요", body: () => [
-    pick("row", S.noAllergy, () => { S.noAllergy = !S.noAllergy; if (S.noAllergy) { S.allergies = []; S.dislikes = []; S.allergyText = ""; } }, h("b", { class: "grow" }, "다 잘 먹어요"), mark()), h("p", { class: "or" }, "알레르기가 있거나 싫어하면 고르세요"),
+    pick("row", S.noAllergy, () => { S.noAllergy = !S.noAllergy; if (S.noAllergy) { S.allergies = []; S.dislikes = []; S.allergyText = ""; } }, h("b", { class: "grow" }, "다 잘 먹어요"), mark()), h("p", { class: "or" }, "알레르기가 있으면 꼭 고르세요. 싫어하는 것도 뺄 수 있어요"),
     h("div", { class: "grid3" }, Planner.ALLERGENS.map((a) => pick("small", S.allergies.includes(a), () => { S.allergies = toggle(S.allergies, a); S.noAllergy = false; }, h("span", { "aria-hidden": "true" }, EMO[a]), h("b", {}, a), ALSO[a] && h("small", {}, ALSO[a])))),
     h("p", { class: "lbl" }, "이런 재료도 뺄 수 있어요"), h("div", { class: "grid3" }, DISLIKE.map((d) => pick("small", S.dislikes.includes(d.name), () => { S.dislikes = toggle(S.dislikes, d.name); S.noAllergy = false; }, ing(d.ids[0]), h("b", {}, d.name)))),
     h("label", { for: "allergyText", class: "lbl" }, "목록에 없으면 직접 쓰세요"), h("input", { id: "allergyText", class: "field", maxlength: 60, value: S.allergyText, placeholder: "예: 키위", oninput: (e) => { S.allergyText = e.target.value; if (S.allergyText.trim() && S.noAllergy) { S.noAllergy = false; app.querySelector(".pick.row").setAttribute("aria-pressed", "false"); } drawNext(); } }),
@@ -256,7 +259,7 @@ function ageBody(redraw = again) {
 }
 // 당기는 맛(3)은 끼니가 딱 하나일 때만 묻는다. 디저트는 끼니로 세지 않는다.
 const oneMeal = (s = S) => s.days.length * s.meals.filter((m) => m !== SWEET).length === 1, tasteOk = (s = S) => (i) => (i !== 3 || oneMeal(s)) && (i !== AGE || s.askAge), weekly = (s = S) => WEEK.filter(tasteOk(s));
-const dropTaste = () => { if (!oneMeal()) { S.themes = []; S.noTheme = false; } };
+const dropTaste = () => { if (!oneMeal()) { S.themes = []; S.noTheme = true; } };
 // 묻는 순서. 예산(4)은 다른 답을 모두 알아야 충분한지 말할 수 있어 맨 끝에 묻는다.
 const ORDER = [...ASK.keys()].filter((i) => i !== 4).concat(4);
 // 질문마다 옆에 붙는 마스코트. ASK와 순서가 같다.
@@ -287,7 +290,8 @@ function noSetup() {
 function viewWelcome() {
   const kept = savedSetup(), fresh = (cls, t) => act("start", cls, () => { S = blank(); go("ask", 0); }, t);
   return { cls: "welcome", body: [h("div", { class: "logo" }, h("img", { src: "./stickers/logo.jpg", alt: "뭐해먹장", width: 900, height: 900 })), h("div", { class: "crew" }, scrap("jangjji-1", "memo"), scrap("ssalnyang-main", "plaid"), scrap("pyogo-1", "dot")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
-    h("footer", { class: "foot" }, result && result.menu.length > 0 && act("resume", "ghost wide", () => go("home"), "보던 식단으로 돌아가기"), kept ? [act("load", "primary", () => go("usual"), "저장한 설정 불러오기"), h("div", { class: "two" }, fresh("text", "처음부터 고르기"), act("demo", "text", demo, "예시로 보기"))] : [fresh("primary", "식단 짜러 가기"), h("div", { class: "two" }, act("load", "text", noSetup, "설정 불러오기"), act("demo", "text", demo, "예시로 보기"))])] };
+    // 세 단추는 크기가 같고, 먼저 누를 만한 것 하나만 노랗다. 예시만 작게 둔다.
+    h("footer", { class: "foot" }, result && result.menu.length > 0 && act("resume", "ghost", () => go("home"), "보던 식단으로 돌아가기"), fresh(kept ? "ghost" : "primary", "식단 짜러 가기"), act("load", kept ? "primary" : "ghost", kept ? () => go("usual") : noSetup, "설정 불러오기"), act("demo", "text", demo, "예시로 보기"))] };
 }
 // '요즘' 탭과 가계부 또래 비교: 분석 에이전트(jiwon)가 하루 한 번 익명 기록으로 만든 결과. 받지 못했거나 없으면 보이지 않는다.
 let newsCache = null, newsWait = null;
@@ -324,7 +328,7 @@ function viewTrend() {
       uses.length > 0 && [h("p", { class: "lbl" }, `${ro(first.name)} 만드는 메뉴`), h("div", { class: "grid2" }, uses.map((r, i) => tile(r, i + 3, `${r.minutes}분`)))]),
     h("p", { class: "hint", id: "trend-basis" }, `뭐해먹장 이용자가 익명으로 보탠 기록을 하루 한 번 셉니다(${+mm}월 ${+dd}일 분석). 사람 수는 기기 수, 예산은 평균(추정)입니다.${newsCache.source === "ai" ? " 문장은 AI(Gemini)가 다듬었습니다." : ""}`), set);
 }
-function demo() { S = blank(); Object.assign(S, { demo: true, days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"] }); build(); }
+function demo() { S = blank(); Object.assign(S, { demo: true, days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"], noAllergy: false }); build(); }
 
 /* ---------- 2. 식단 짜기 ---------- */
 const cond = () => {
@@ -388,12 +392,13 @@ function build() {
 // 점수 계산은 Planner.rank. 끼니 메뉴만 본다(디저트 제외).
 // 고른 맛에 맞는 메뉴를 먼저 점수순으로 보여 주고, 다 보면 나머지를 점수순으로 이어서 보여 준다.
 let picks = null, pickAt = 0;
+let draft = null;
 function suggest() {
   if (S.keep) { S.keep = false; if (!saveSetup()) setTimeout(() => toast(KEEP_FAIL), 100); }
   const pool = D.recipes.filter((r) => Planner.fits(r, "meal"));
   const all = Planner.rank({ ...D, recipes: pool }, { ...cond(), people: people() });
   all.forEach((x) => { x.liked = x.r.themes.some((t) => S.themes.includes(t)); });
-  picks = [...all.filter((x) => x.liked), ...all.filter((x) => !x.liked)]; pickAt = 0;
+  picks = [...all.filter((x) => x.liked), ...all.filter((x) => !x.liked)]; pickAt = 0; draft = S;
   go("pick");
 }
 const scoreBar = (label, got, max, note) => h("div", { class: "scorebar" }, h("div", { class: "line" }, h("b", { class: "grow" }, label), h("span", {}, `${Math.round(got)} / ${max}점`)), h("span", { class: "track" }, h("i", { style: `width:${got / max * 100}%` })), h("small", {}, note));
@@ -414,7 +419,7 @@ function viewPick() {
       buy.length > 0 && h("div", { class: "card list" }, h("p", { class: "lbl" }, "더 살 재료"), buy.map((i) => h("div", { class: "irow" }, ing(i.id), h("b", { class: "grow" }, i.name), h("span", {}, i.pack + (i.packs > 1 ? ` × ${i.packs}` : "")), h("span", { class: "won" }, won(i.cost))))),
       unknownNote(), safety(),
       about(`점수 = 가진 재료 ${w.have}점 + 추가 구매 비용 ${w.cost}점 + 주방도구 ${w.tools}점.`, "가진 재료는 '빨리 써야 할 재료가 있나요?'에서 고른 재료의 비율입니다. 양념은 '집에 있어요'로 고른 것만 쓰는 메뉴만 추천합니다.", "추가 구매 비용은 판매 단위로 사야 하는 값이며, 지금 맞는 메뉴 가운데 가장 싼 메뉴가 30점, 가장 비싼 메뉴가 0점입니다.", "주방도구도 같은 방식으로, 가장 적게 드는 메뉴가 20점입니다. 썰거나 다지는 단계가 있으면 도마를 하나 더 셉니다[가정].", liked ? `고른 맛(${S.themes.join(", ")})에 맞는 메뉴 ${liked}개를 먼저 보여 줍니다.` : S.themes.length ? "고른 맛에 맞는 메뉴가 없어 모든 메뉴를 점수순으로 보여 줍니다." : "", `${people() === 1 ? "1인분" : `${who()} 양`} 기준입니다.`, priceSrc(buy), "추천은 안전을 보증하지 않습니다.")),
-    h("footer", { class: "foot" }, act("pick-ok", "primary", () => go("recipe", { id: r.recipe_id }), "이 메뉴로 할게요"), h("div", { class: "two" }, act("pick-next", "ghost", nextPick, icon("swap"), "다른 메뉴"), act("pick-week", "text", build, "한 주 식단 짜기")))] };
+    h("footer", { class: "foot" }, act("pick-ok", "primary", () => go("recipe", { id: r.recipe_id, pick: true }), "이 메뉴로 할게요"), h("div", { class: "two" }, act("pick-next", "ghost", nextPick, icon("swap"), "다른 메뉴"), act("pick-week", "text", build, "한 주 식단 짜기")))] };
 }
 const unknownNote = () => { const u = Planner.unknownWords(D, S.allergyText); return u.length > 0 && h("p", { class: "card alert", role: "alert" }, `"${u.join(", ")}" 항목은 재료표에 없는 말이라 걸러 내지 못했습니다. 재료를 직접 확인하세요.`); };
 const priceSrc = (items) => { const l = Planner.origins(items, D); return l.length ? `가격 출처: ${l.map((o) => `${o.origin} ${day(o.date)} (${o.names.join(", ")})`).join(", ")}. 오늘 가격과 다를 수 있습니다.` : ""; };
@@ -672,20 +677,19 @@ function pickMap(id) {
 }
 function viewShop() {
   if (!result.menu.length) return { body: empty() };
-  const got = (i) => i.had > 0 && i.packs === 0, done = result.items.filter(got).length, sv = savings(), mart = Planner.compareMart(result.items, D), gap = mart.mart - mart.market;
+  const got = (i) => i.had > 0 && i.packs === 0, done = result.items.filter(got).length;
   const row = (i) => { const d = i.unused || i.changed ? 0 : Planner.drop(D, i.id), n = i.packs || i.had; return h("div", { class: "irow shop" + (got(i) ? " done" : ""), "data-item": i.id },
     h("button", { type: "button", class: "tick", "aria-pressed": String(got(i)), "aria-label": `${i.name} 샀어요`, disabled: S.finished, onclick: () => { if (got(i)) delete S.bought[i.id]; else buy(i); recount(); again(); pop(app.querySelector(`[data-item="${i.id}"] .tick`)); } }, icon("check")), ing(i.id),
     h("div", { class: "grow" }, h("div", { class: "named" }, h("button", { type: "button", class: "name", "aria-label": `${i.name} 값이 다르거나 없을 때`, disabled: S.finished || got(i), onclick: () => itemSheet(i) }, h("b", {}, i.name), i.unused ? h("small", {}, "바뀐 식단에는 쓰지 않습니다") : h("small", {}, `${Math.round(i.needG)}g`)), !S.finished && !i.had && Market.where(food(i.id)).length > 0 && h("button", { type: "button", class: "pin", "aria-label": `${i.name}, 파는 골목 보기`, "data-where": i.id, "aria-pressed": String(mapPick === i.id), onclick: () => pickMap(i.id) }, icon("pin"))), d > 0 && h("small", { class: "sale" }, h("em", {}, "내림"), h("s", {}, won(i.price + d)))),
     h("div", { class: "right" }, h("b", {}, won(got(i) ? i.paid : i.cost)), h("small", {}, `${i.pack}${n > 1 ? ` × ${n}` : ""}`)), !S.finished && !i.had && h("button", { type: "button", class: "round soft", "aria-label": `${i.name}, 집에 있어요`, "data-home": i.id, onclick: () => { atHome(i.id); again(); } }, icon("home"))); };
   const used = S.have.filter((id) => result.menu.some((r) => r.ingredients.some((x) => x.ingredient_id === id)));
-  return { body: [header("부전시장 장보기", scrap("jangjji-4"), act("tab-add", "round plus", addSheet, icon("plus"))), unknown(),
-    (sv.saved > 0 || gap > 0) && h("div", { class: "wins", id: "wins" }, sv.saved > 0 && h("p", { class: "win" }, h("small", {}, "배달보다"), h("b", {}, won(sv.saved)), h("span", {}, "아껴요")), gap > 0 && h("p", { class: "win mint" }, h("small", {}, "대형마트보다"), h("b", {}, won(gap)), h("span", {}, "싸요"))),
+  return { body: [header("장보기", scrap("jangjji-4"), act("tab-add", "round plus", addSheet, icon("plus"))), unknown(),
     h("div", { class: "promo" }, h("p", { class: "line" }, h("strong", { id: "total" }, won(result.total)), h("span", {}, `예산 ${won(result.budget)}`)), h("span", { class: "track" }, h("i", { style: `width:${Math.min(100, result.total / result.budget * 100)}%` })), h("small", {}, `${done}/${result.items.length}개 샀어요`)),
     !S.finished && h("p", { class: "hint" }, "값이 다르면 재료 이름을, 집에 있으면 집 모양을 누르세요."),
     !S.finished && marketMap(),
     ["채소", "두부·콩나물", "달걀·정육", "수산", "과일·가공식품"].map((z) => { const l = result.items.filter((i) => i.zone === z); return l.length > 0 && [h("h2", {}, z), h("div", { class: "card list" }, l.map(row))]; }),
     used.length > 0 && [h("h2", {}, "집에 있어서 뺐어요"), h("div", { class: "chips" }, used.map((id) => btn("chipb", () => { atHome(id); again(); }, ing(id), food(id).name, icon("close"))))],
-    about(`쓴 돈은 ${won(result.spent)}입니다.`, sv.saved > 0 && `배달은 한 끼 ${won(S.base)} 기준이며 쌀과 양념값은 빠져 있습니다.`, gap > 0 && `대형마트와는 두 곳의 조사값이 다 있는 ${mart.names.join(", ")}만 견줬습니다(${day(D.meta.price_date)}).`, priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. 골목을 길 끝까지 이어 그려서 품목이 바뀌는 자리도 어림입니다. [가설] 두부, 콩나물, 김치는 안내도에 따로 없어 '부식' 골목으로 어림잡았습니다."), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
+    about(`쓴 돈은 ${won(result.spent)}입니다.`, "쌀과 양념값은 빠져 있습니다.", priceNote(), h("p", { class: "hint" }, "지도는 부전마켓타운 안내도(2026-12-29 확인)를 보고 새로 그렸습니다. 거리와 방향은 어림이고, 여러 가지를 파는 골목은 대표 품목 하나로 칠했습니다. 골목을 길 끝까지 이어 그려서 품목이 바뀌는 자리도 어림입니다. [가설] 두부, 콩나물, 김치는 안내도에 따로 없어 '부식' 골목으로 어림잡았습니다."), "핀이 없는 재료는 안내도에 파는 골목이 적혀 있지 않습니다.", "품목 순서는 현장조사 전 임시 순서입니다. 점포: [현장조사 필요]"),
     S.finished ? act("finish", "primary", () => go("saved"), "아낀 금액 보기") : act("finish", "primary", finish, done === result.items.length ? "장보기 완료" : "남은 것도 다 샀어요, 장보기 완료")] };
 }
 function itemSheet(i) {

@@ -1,7 +1,10 @@
 /* 배치와 치수는 시안 Design_1, 색과 결은 LOGO.png(하늘색 천, 줄노트, 마스킹테이프, 갈색 손그림 선)를 따른다 */
-@font-face { font-family:Kkakdugi; src:url("./fonts/KkakdugiDrafting-Regular.woff") format("woff"); font-weight:400 599; font-display:swap; }
-@font-face { font-family:Kkakdugi; src:url("./fonts/KkakdugiDrafting-Bold.woff") format("woff"); font-weight:600 900; font-display:swap; }
-:root { --ink:#3d2b1f; --soft:#6d5748; --blue:#8ab5ce; --paper:#fdeeda; --card:#fffaf0; --line:#e6d3bb; --yellow:#f8cd62; --lime:#dfe5a0; --mint:#c0e0d2; --lav:#bcd9e8; --sun:#fbe5a6; --peach:#fbcdb8; --white:#fffaf0; --red:#b23a22; --edge:2px solid var(--ink); --hand:Kkakdugi,sans-serif;
+/* 도트 글꼴. 얇은 것은 설명에만, 두꺼운 것은 제목·가격·단추와 작은 글씨에 쓴다. 없는 글자는 Pretendard로 나온다 */
+@font-face { font-family:"Mwohae Pixel"; src:url("./fonts/MwohaePixel-Regular.woff2") format("woff2"); font-weight:400 599; font-display:swap; }
+@font-face { font-family:"Mwohae Pixel"; src:url("./fonts/MwohaePixel-Bold.woff2") format("woff2"); font-weight:600 900; font-display:swap; }
+@font-face { font-family:Pretendard; src:url("./fonts/Pretendard-Medium.subset.woff2") format("woff2"); font-weight:400 599; font-display:swap; }
+@font-face { font-family:Pretendard; src:url("./fonts/Pretendard-Bold.subset.woff2") format("woff2"); font-weight:600 900; font-display:swap; }
+:root { --ink:#3d2b1f; --soft:#4d3a2c; --blue:#8ab5ce; --paper:#fdeeda; --card:#fffaf0; --line:#e6d3bb; --yellow:#f8cd62; --lime:#dfe5a0; --mint:#c0e0d2; --lav:#bcd9e8; --sun:#fbe5a6; --peach:#fbcdb8; --white:#fffaf0; --red:#b23a22; --edge:2px solid var(--ink); --hand:"Mwohae Pixel",Pretendard,sans-serif;
   --lift:0 2px 0 #3d2b1f26, 0 5px 12px #3d2b1f1f; --tape:polygon(0 0,3% 20%,0 40%,3% 60%,0 80%,3% 100%,97% 100%,100% 80%,97% 60%,100% 40%,97% 20%,100% 0);
   --gingham:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='24'%3E%3Cpath d='M0 0h12v24H0zM0 0h24v12H0z' fill='%23fff' fill-opacity='.28'/%3E%3C/svg%3E");
   --dots:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20'%3E%3Cg fill='%23fff' fill-opacity='.6'%3E%3Ccircle cx='5' cy='5' r='2.2'/%3E%3Ccircle cx='15' cy='15' r='2.2'/%3E%3C/g%3E%3C/svg%3E");
@@ -11,7 +14,7 @@
 * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
 [hidden] { display:none !important; }
 html, body { height:100%; margin:0; }
-body { background:var(--blue); color:var(--ink); font:500 16px/1.45 Kkakdugi,"Pretendard","Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere; overscroll-behavior:none; }
+body { background:var(--blue); color:var(--ink); font:500 16px/1.45 "Mwohae Pixel",Pretendard,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif; word-break:keep-all; overflow-wrap:anywhere; overscroll-behavior:none; }
 #phone { position:relative; height:100dvh; max-width:480px; margin:0 auto; background:var(--paper); overflow:hidden; display:flex; flex-direction:column; }
 #phone.hello { background:var(--blue); }
 #status { flex:none; position:relative; z-index:2; display:flex; justify-content:center; align-items:center; height:calc(24px + env(safe-area-inset-top)); padding-top:env(safe-area-inset-top); } #status span { font-size:11px; color:var(--soft); } #status b, #status svg { display:none; }
@@ -152,9 +155,8 @@ html, body { height:100%; overflow:hidden; }
 mark { color:var(--ink); padding:0 4px; margin:0 -2px; border-radius:6px 10px 5px 9px; background:linear-gradient(transparent 52%,#ff9d7e 52% 92%,transparent 92%); } mark.over { background:linear-gradient(transparent 52%,#bcd9e8 52% 92%,transparent 92%); }
 .banner { height:176px; } .banner .sv { margin-top:4px; font-size:16px; line-height:1.3; } .banner .sv h2 { font-size:19px; line-height:1.2; margin:2px 0 6px; } .banner .sv mark { display:table; font-size:37px; line-height:1.15; letter-spacing:-.5px; } .banner .scrap { top:10px; }
 .save { position:absolute; left:70px; top:22px; padding:3px 11px; font-size:14.5px; font-weight:700; line-height:1.4; white-space:nowrap; background:#ff9d7e; border:var(--edge); border-radius:12px 15px 11px 16px / 15px 11px 16px 12px; transform:rotate(-2deg); } .save.over { background:var(--lav); } .dish.done .save { opacity:.7; }
-.wins { display:flex; gap:10px; margin:0 0 12px; } .win { flex:1; margin:0; padding:10px 14px; background:#ffc3ad var(--grid); border:var(--edge); box-shadow:var(--lift); border-radius:18px 22px 17px 24px / 22px 17px 24px 18px; } .win.mint { background-color:var(--mint); } .win small, .win b { display:block; } .win b { font-family:var(--hand); font-size:25px; line-height:1.15; } .win span { font-size:15px; }
 #saved-card strong { font-size:21px; } #saved-card mark { display:table; font-size:36px; line-height:1.2; letter-spacing:-.5px; }
-@media (max-width:350px) { .banner .sv mark { font-size:31px; } .banner .scrap { width:80px; height:80px; } .save { left:64px; font-size:13px; padding:3px 8px; } .win { padding:9px 10px; } .win b { font-size:21px; } #saved-card mark { font-size:29px; } }
+@media (max-width:350px) { .banner .sv mark { font-size:31px; } .banner .scrap { width:80px; height:80px; } .save { left:64px; font-size:13px; padding:3px 8px; } #saved-card mark { font-size:29px; } }
 /* 저장한 설정 */
 #usual .menu { background:var(--card); padding:12px 16px; } #usual .menu b, .keep b { overflow-wrap:anywhere; } .keep { margin-top:18px; } .keep small { display:block; color:var(--soft); font-weight:400; } .welcome .two { gap:4px; }
 /* 장보기 완료 응원 */
@@ -212,6 +214,15 @@ button.map { display:block; width:100%; padding:0; } .glass { position:absolute;
 #my-budget strong { display:block; font-size:34px; line-height:1.2; margin:2px 0; } .meter.me i { background:var(--yellow); } .meter.me span, .meter.me b { color:var(--ink); font-weight:700; }
 .have-top .card { display:flex; align-items:center; gap:12px; margin:8px 0; padding:10px 16px; } .have-top .rank { width:20px; text-align:center; } .have-top .ing { width:40px; height:40px; flex:none; } .have-top small { color:var(--soft); } #trend-basis { margin-top:22px; } .trend .wide { width:100%; margin-top:8px; }
 #peers { margin-top:18px; } #peers .meter.me i { background:var(--yellow); } #peers .meter.peer i { background:var(--mint, #cfe8d8); } #peers .wide { width:100%; }
-/* 하단 탭: 아이콘 아래 작은 이름 */
-.tab { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; } .tab .icon { width:20px; height:20px; } .tab-name { font-size:11px; line-height:1; font-weight:700; white-space:nowrap; letter-spacing:-.02em; } .tab[aria-current=page] .tab-name { color:var(--ink); }
+/* 하단 탭: 화면 너비를 다 쓰고, 이름을 읽기 쉬운 크기로 보인다 */
+#tabs { bottom:calc(16px + env(safe-area-inset-bottom)); width:min(366px, calc(100% - 16px)); height:70px; } .tab { flex:1; width:auto; height:56px; border-radius:26px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px; color:var(--soft); } .tab .icon { width:22px; height:22px; } .tab-name { font-size:14px; line-height:1; font-weight:700; white-space:nowrap; } .tab-dot { left:calc(6px + var(--at,0) * (100% - 12px) / 5); width:calc((100% - 12px) / 5); height:56px; margin-top:-28px; border-radius:26px; }
 .top-back { flex:none; }
+/* 도트 글꼴 가독성: 얇은 글씨는 16px 이상에 진한 색, 그보다 작은 글씨는 두껍게 */
+small, .hint, .or, .banner .sv { font-size:16px; line-height:1.45; color:var(--ink); }
+.tilecard small, .gauge small, .small small, .weeks b, .weeks span, .ends small, #status span, .chips span, .tool span, .notes i, .badge, #trend-yesterday small, #my-budget small, .about > summary { font-weight:700; color:var(--ink); }
+.tilecard small, .gauge small, #trend-yesterday small, #my-budget small { font-size:14px; }
+.promo span, .won, .right b, .meter span, .steps b, .time { font-weight:700; } .tab { color:var(--ink); }
+p, small, summary, .line > span, .grow, .right, .lead { -webkit-text-stroke:.4px currentColor; } b, strong, mark, h1, h2, button b, .lbl, .chips span, .tilecard small, .gauge small, .small small, #trend-yesterday small, #my-budget small, .about > summary, .promo span, .meter span { -webkit-text-stroke:0; }
+.steps p { font-size:17px; line-height:1.55; } .or { font-weight:700; -webkit-text-stroke:0; } .qhead h1 { font-size:26px; }
+/* 첫 화면: 단추 셋은 같은 크기, 예시로 보기만 작게 */
+.welcome .foot { display:flex; flex-direction:column; align-items:center; gap:10px; } .welcome .foot .primary, .welcome .foot .ghost { width:100%; min-height:52px; margin:0 !important; font-size:17px; box-shadow:0 3px 0 var(--ink); border-radius:24px 28px 23px 29px / 28px 24px 29px 23px; } .welcome .foot .text { width:auto; min-height:44px; padding:0 16px; font-size:14px; }
