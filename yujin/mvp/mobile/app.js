@@ -767,7 +767,7 @@ function viewSettings() {
     group("글씨", choice("set-size", "크기", "size", [[1, "보통"], [1.1, "크게"], [1.2, "아주 크게"]])),
     group("소리", onoff("bgm", "배경음악", ""), volume("bgmVol", "bgm", "배경음악 크기"), onoff("fx", "효과음", "누를 때와 장보기를 마칠 때"), volume("fxVol", "fx", "효과음 크기")),
     group("화면", onoff("awake", "요리할 때 화면 켜 두기", navigator.wakeLock ? "요리 화면에서만 켜져 있어요" : "이 브라우저에서는 쓸 수 없어요"), onoff("still", "움직임 줄이기", "화면이 미끄러지거나 튀지 않아요")),
-    group("앱 정보", link("set-privacy", "개인정보 안내", "", privacy), link("set-credits", "출처", "사진, 그림, 글꼴", () => openSheet("출처", credits(), h("p", { class: "hint" }, "글꼴은 Mona12(Monad ABXY)와 Pretendard를 고쳐 썼습니다. 모두 OFL 라이선스입니다."))))] };
+    group("앱 정보", link("set-privacy", "개인정보 안내", "", privacy), link("set-credits", "출처", "사진, 그림, 글꼴, 소리", () => openSheet("출처", credits(), h("p", { class: "hint" }, "글꼴은 Mona12(Monad ABXY)와 Pretendard를 고쳐 썼습니다. 모두 OFL 라이선스입니다."), h("p", { class: "hint", id: "sound-credit" }, "배경음악과 버튼 효과음은 팀원이 AI(ChatGPT)로 만들었습니다."))))] };
 }
 const privacy = () => openSheet("개인정보 안내", h("p", {}, "이름, 연락처, 위치는 묻지 않습니다."), h("p", { class: "hint" }, "즐겨찾기, 저장한 조건, 설정은 이 기기에만 남습니다."), h("p", { class: "hint" }, "'익명 통계에 보태기'를 켰을 때만 고른 메뉴, 집에 있는 재료, 한 끼 예산, 나이대를 기기 무작위 번호와 함께 보냅니다. 알레르기는 보내지 않고, 보낸 기록은 31일 뒤 지워집니다."));
 function askWipe() {
