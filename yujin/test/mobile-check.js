@@ -245,7 +245,7 @@ async function ages({ w, js, click, txt, look }) {
   await click("#tab-trend"); await look("53-요즘탭");
   ok(w, "아래 탭 이름은 14px 이상", await js(`[...document.querySelectorAll(".tab-name")].every(e=>parseFloat(getComputedStyle(e).fontSize)>=14)`)); ok(w, "아래 탭 아이콘마다 이름", (await js(`[...document.querySelectorAll("#tabs .tab-name")].map(e=>e.textContent).join()`)) === "식단,장보기,레시피,요즘,기록" && await js(`[...document.querySelectorAll("#tabs .tab")].every(b=>{const n=b.querySelector(".tab-name").getBoundingClientRect(),r=b.getBoundingClientRect();return n.left>=r.left-1&&n.right<=r.right+1&&n.bottom<=r.bottom+1})`));
   ok(w, "아래 탭 다섯 개에 '요즘'이 있음", (await js(`document.querySelectorAll("#tabs .tab").length`)) === 5 && await js(`now.n==="trend"`) && (await txt("h1")).includes("요즘 뭐해먹장"));
-  ok(w, "요즘: 좋아요 많은 메뉴를 레시피 카드로", (await js(`document.querySelectorAll("#trend-likes .tilecard").length`)) >= 1 && (await txt("#trend-likes")).includes("하트 6명"));
+  ok(w, "요즘: 좋아요 많은 메뉴를 레시피 카드로", (await js(`document.querySelectorAll("#trend-likes .tilecard").length`)) >= 1 && (await txt("#trend-likes")).includes("♥ 6명"));
   ok(w, "요즘: 많이 가진 재료", (await txt("#trend-have")).includes("달걀"));
   await click("#trend-likes .tilecard"); ok(w, "메뉴를 누르면 레시피로", await js(`now.n==="recipe"`)); await js("history.back()"); await js("new Promise(r=>setTimeout(r,250))");
   ok(w, "뒤로 가면 요즘 탭", await js(`now.n==="trend"`));
