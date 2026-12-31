@@ -101,12 +101,13 @@ function render(keep) {
   // 추천 화면과 거기서 연 레시피는 방금 답한 조건(draft)을 쓴다. 안 그러면 새로 고른 알레르기가 버려진다.
   if (draft && (now.n === "pick" || (now.n === "recipe" && now.a.pick))) S = draft;
   else if (planned && !["welcome", "ask", "usual", "fix"].includes(now.n)) S = planned;
-  const y = app.scrollTop, from = app.querySelector(".progress i")?.style.width, how = keep === true ? "" : way; way = ""; $("#cheer")?.remove();
+  // 질문·레시피·요리 화면은 안쪽 칸(.scroll)이 따로 스크롤되므로 그 자리도 기억한다.
+  const y = app.scrollTop, inner = app.querySelector(".scroll")?.scrollTop || 0, from = app.querySelector(".progress i")?.style.width, how = keep === true ? "" : way; way = ""; $("#cheer")?.remove();
   if (leaveView) { leaveView(); leaveView = null; }
   const v = VIEWS[now.n](now.a);
   app.className = [v.cls, how].filter(Boolean).join(" "); $("#phone").classList.toggle("hello", now.n === "welcome"); app.replaceChildren(...[v.body].flat(9).filter(Boolean));
   const tab = TABS.includes(now.n); tabs.hidden = !tab; if (tab) drawTabs();
-  app.scrollTop = keep === true ? y : how === "in-back" && now.y || 0; if (keep !== true) app.focus({ preventScroll: true });
+  app.scrollTop = keep === true ? y : how === "in-back" && now.y || 0; if (keep === true && inner) { const box = app.querySelector(".scroll"); if (box) box.scrollTop = inner; } if (keep !== true) app.focus({ preventScroll: true });
   const line = app.querySelector(".progress i"); if (how && from && line && !calm()) line.animate([{ width: from }, { width: line.style.width }], { duration: 300, easing: EASE });
   if (how && how !== "in-back") app.querySelectorAll("[data-up]").forEach(countUp);
 }
