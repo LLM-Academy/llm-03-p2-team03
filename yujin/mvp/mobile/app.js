@@ -65,16 +65,31 @@ const TABS = ["home", "shop", "recipes", "trend", "journal"], TAB = { home: ["ca
 const TAB_NAME = { home: "식단", shop: "장보기", recipes: "레시피", trend: "요즘", journal: "기록" };
 function go(n, a, replace) {
   way = n === "building" ? "" : TABS.includes(n) && (now.n === "building" || TABS.includes(now.n)) ? "in-tab" : "in-push";
+  // 레시피를 열 때 보던 자리를 적어 두고, 뒤로 오면 그 자리로 돌아간다.
+  if (n === "recipe" && !replace) { seen = null; history.replaceState({ ...now, y: app.scrollTop }, ""); }
   now = { n, a }; closeSheet(); toastBox.hidden = true;
   history[replace || (TABS.includes(n) && TABS.includes(history.state && history.state.n)) ? "replaceState" : "pushState"](now, "");
   render();
+}
+// 레시피 화면의 좌우 단추. 기록을 쌓지 않아 뒤로 한 번이면 목록으로 간다.
+let seen = null;
+function step(a, by) {
+  const id = a.list[a.list.indexOf(a.id) + by]; if (!id) return;
+  seen = id; now = { n: "recipe", a: { ...a, id } }; way = by < 0 ? "in-back" : "in-push"; toastBox.hidden = true; history.replaceState(now, ""); render();
+  const b = $(by < 0 ? "#prev-recipe" : "#next-recipe"); if (!b.disabled) b.focus({ preventScroll: true });
+}
+// 좌우로 넘겨 보다가 돌아왔는데 마지막에 본 메뉴가 화면 밖이면 그 메뉴를 보인다.
+function showSeen() {
+  if (!seen || now.n !== "recipes") return; const card = app.querySelector(`[data-card="${seen}"]`); seen = null; if (!card) return;
+  const c = card.getBoundingClientRect(), a = app.getBoundingClientRect(), low = tabs.hidden ? a.bottom : tabs.getBoundingClientRect().top;
+  if (c.top < a.top || c.bottom > low) card.scrollIntoView({ block: "center", behavior: "instant" });
 }
 window.addEventListener("popstate", (e) => {
   if (!sheet.hidden) { closeSheet(); history.pushState(now, ""); return; }
   now = e.state || { n: "welcome" }; way = "in-back";
   if (!result && !["welcome", "ask", "usual", "settings"].includes(now.n) && !(picks && ["pick", "recipe", "cook"].includes(now.n))) { now = { n: "welcome" }; history.replaceState(now, ""); }
   if (now.n === "building") { now = { n: "ask", a: asking().at(-1) }; history.replaceState(now, ""); }
-  render();
+  render(); showSeen();
 });
 function render(keep) {
   // 첫 화면에서 새로 고르다가 그만두고 돌아오면, 보던 식단의 조건을 되살린다.
@@ -86,7 +101,7 @@ function render(keep) {
   const v = VIEWS[now.n](now.a);
   app.className = [v.cls, how].filter(Boolean).join(" "); $("#phone").classList.toggle("hello", now.n === "welcome"); app.replaceChildren(...[v.body].flat(9).filter(Boolean));
   const tab = TABS.includes(now.n); tabs.hidden = !tab; if (tab) drawTabs();
-  app.scrollTop = keep === true ? y : 0; if (keep !== true) app.focus({ preventScroll: true });
+  app.scrollTop = keep === true ? y : how === "in-back" && now.y || 0; if (keep !== true) app.focus({ preventScroll: true });
   const line = app.querySelector(".progress i"); if (how && from && line && !calm()) line.animate([{ width: from }, { width: line.style.width }], { duration: 300, easing: EASE });
   if (how && how !== "in-back") app.querySelectorAll("[data-up]").forEach(countUp);
 }
@@ -606,7 +621,7 @@ function search(list, q) {
 }
 function viewRecipes() {
   const every = filter === "전부", base = D.recipes.map((r) => ({ r, why: blockedWhy(r), c: catOf(r) })).filter(({ r, why }) => every || (filter === "즐겨찾기" ? favs.includes(r.recipe_id) : !why));
-  const card = ({ r, why }, i) => h("button", { type: "button", class: `tilecard ${tone(i + 2)}${why ? " off" : ""}`, "data-card": r.recipe_id, onclick: () => go("recipe", { id: r.recipe_id }) }, h("span", { class: "line" }, plate(r)),h("span", { class: "line" }, h("span", { class: "grow" }, h("b", {}, r.name), why && h("small", {}, why)), h("i", { class: "round plus" }, icon("plus"))));
+  const card = ({ r, why }, i, l) => h("button", { type: "button", class: `tilecard ${tone(i + 2)}${why ? " off" : ""}`, "data-card": r.recipe_id, onclick: () => go("recipe", { id: r.recipe_id, list: l.map((x) => x.r.recipe_id) }) }, h("span", { class: "line" }, plate(r)),h("span", { class: "line" }, h("span", { class: "grow" }, h("b", {}, r.name), why && h("small", {}, why)), h("i", { class: "round plus" }, icon("plus"))));
   const grid = (l) => h("div", { class: "grid2" }, l.map(card)), box = h("div", { id: "cards" }), count = h("p", { class: "hint", id: "found-count", role: "status" });
   // 종류 한 줄. 누르면 바로 아래에 메뉴가 펼쳐지고, 다시 누르면 접힌다.
   const fold = ([c, l]) => {
@@ -630,11 +645,12 @@ function viewRecipes() {
 // 그림이 AI로 만든 것이라는 안내는 여기(설정의 출처) 한 곳에만 적는다.
 const credits = () => h("p", { class: "hint", id: "image-credit" }, "요리 그림은 팀원이 AI(Gemini)로 만들었습니다. 실제로 만든 음식과 다를 수 있습니다.");
 let part = "재료";
-function viewRecipe({ id, at }) {
+function viewRecipe(a) {
+  const { id, at, list } = a, side = (by) => { const to = recipe(list[list.indexOf(id) + by]), word = by < 0 ? "앞" : "다음"; return h("button", { type: "button", class: `round side ${by < 0 ? "left" : "right"}`, id: by < 0 ? "prev-recipe" : "next-recipe", disabled: !to, "aria-label": to ? `${word} 레시피: ${to.name}` : `${word} 레시피 없음`, onclick: () => step(a, by) }, icon("play")); }; // 뒤로 단추(<)와 헷갈리지 않게 노란 삼각형
   const r = recipe(id), inPlan = at != null && result.menu[at] === r, items = inPlan ? result.items : Planner.basket([r], D, { people: people(), have: S.have, prices: S.prices }).items, total = inPlan ? Planner.mealCosts(result.menu, result.items, people()).costs[at] : items.reduce((s, i) => s + i.cost, 0), why = blockedWhy(r);
   const rowCost = (x) => { const i = items.find((y) => y.id === x.ingredient_id); return i ? won((i.paid + i.cost) * x.grams * people() / i.needG) : "집에 있음"; };
   const seg = h("div", { class: "seg" }, [["재료", "재료"], ["만드는 법", `만드는 법 · ${r.steps.length}단계`]].map(([v, l]) => pick("", part === v, () => { part = v; }, l)));
-  return { cls: "recipe", body: [h("div", { class: "cover " + tone(D.recipes.indexOf(r)) }, plate(r), h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), heart(r)),
+  return { cls: "recipe", body: [h("div", { class: "cover " + tone(D.recipes.indexOf(r)) }, plate(r), h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), heart(r), list && list.length > 1 && [side(-1), side(1)]),
     h("div", { class: "scroll page" }, h("h1", {}, r.name), h("p", { class: "hint" }, [`${r.minutes}분`, r.tool, ...r.review.split(", ").filter((t) => /따로|바꿈/.test(t))].filter(Boolean).join(" · ")), why && h("p", { class: "card alert", role: "alert" }, `내 조건에 맞지 않습니다: ${why}`),
       h("div", { class: "card line tone sun" }, h("div", { class: "grow" }, h("b", {}, won(total)), h("small", {}, inPlan ? " 이번 식단에서 이 끼니 몫" : r.ingredients.some((x) => S.have.includes(x.ingredient_id)) ? " 이 메뉴만 장볼 때 · 집에 있는 재료는 뺌" : " 이 메뉴만 장볼 때")), h("span", {}, who())), seg,
       part === "재료" ? h("div", { class: "card list" }, r.ingredients.map((x) => h("div", { class: "irow" }, ing(x.ingredient_id), h("b", { class: "grow" }, food(x.ingredient_id).name), h("span", {}, `${Math.round(x.grams * people())}g`), h("span", { class: "won" }, rowCost(x)))), h("p", { class: "hint" }, !r.seasonings.length ? "양념은 따로 필요 없습니다." : `집에 있어야 할 것: ${r.seasonings.map((s) => D.seasonings.find((y) => y.seasoning_id === s).name).join(", ")}`))
