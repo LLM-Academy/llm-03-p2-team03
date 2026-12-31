@@ -295,5 +295,5 @@ p, small, summary, .line > span, .grow, .right, .lead { -webkit-text-stroke:.4px
 /* 레시피 위 그림: 둥근 그림이 아래 종이에 가려지지 않게 칸 높이를 그림에 맞춘다. 12(위) + 그림 + 14(아래) + 28(종이가 겹치는 만큼) */
 .cover { --pic:calc(214px / var(--zoom, 1)); height:calc(var(--pic) + 54px); } .cover .plate { width:var(--pic); height:var(--pic); margin-left:calc(var(--pic) / -2); } @media (max-height:700px) { .cover { --pic:calc(172px / var(--zoom, 1)); } }
 
-/* AI 검색 (ai-search.js) */
-.ai-form { display:flex; gap:8px; align-items:center; } .ai-form .field { flex:1; min-width:0; } .found { display:block; padding:12px 0; color:inherit; text-decoration:none; overflow-wrap:anywhere; } .found b, .found span, .found small { display:block; } a.found b { text-decoration:underline; text-underline-offset:3px; } .found span { font-size:14px; margin:4px 0; }
+/* AI 메뉴 찾기 (ai-search.js) */
+.ai-form { display:flex; gap:8px; align-items:center; } .ai-form .field { flex:1; min-width:0; } .found { display:flex; gap:12px; align-items:center; width:100%; padding:12px 0; text-align:left; } .found .plate { flex:none; width:51px; height:51px; } .found > span:last-child { min-width:0; overflow-wrap:anywhere; } .found b, .found em, .found small { display:block; } .found em { font-style:normal; font-size:14px; margin:2px 0; }
