@@ -32,6 +32,7 @@
 | `scripts/` | 레시피·가격 받기, 요리 그림 코드 |
 | `raw/` | 내려받은 원본 (올리지 않음) |
 | `hyeseon/` | 뭐해먹장 개인 작업 폴더 (hyeseon) |
+| `hyeseon/seasonal-agent/` | 뭐해먹장 제철 트렌드 레시피 에이전트 코드(hyeseon): 제철 재료 뽑기, 트렌드 판정, 시험 |
 | `yujin/` | 뭐해먹장 개인 초안: 조사 노트, 기획 문서, 시제품(`mvp/`), 시험(`test/`) |
 | `yujin/image-prompts/` | 요리 그림(Gemini) 사람별 복사 페이지와 나눈 목록. 레퍼런스 이미지는 올리지 않음 |
 | `yujin/ai-images/` | AI(Gemini)로 그린 요리 그림 R174~E21을 작게 줄인 JPG (앱은 `yujin/mvp/mobile/photos/ai/`에 넣은 것을 씀) |
