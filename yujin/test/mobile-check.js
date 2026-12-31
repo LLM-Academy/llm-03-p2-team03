@@ -177,6 +177,15 @@ async function trip({ w, js, click, say, txt, num, look, settle, home, goBack, s
   await js("app.scrollTop=0"); ok(w, "기록: 월 리포트가 메인이고 가계부 한 칸, 열량 없음, 예시 표시", (await txt("h1")) === "월 리포트" && (await js(`[...document.querySelectorAll("#app h2")].map(e=>e.textContent).join()`)) === "가계부" && !/kcal|열량/.test(await txt("#app")) && (await txt("#example")).includes("예시 기록") && (await txt("#month")).includes("172,000원") && !/아침|점심|저녁/.test(await txt("#app")));
   ok(w, "기록: 이번 식단의 장보기가 맞음", await js(`document.querySelector("#saved b").textContent.startsWith(won(result.total))`), await txt("#saved")); ok(w, "기록: 예시 끼니 수와 메뉴 수가 같음", await js(`D.monthly_example.weeks.every(w=>w.recipes.length===w.meals&&w.recipes.every(recipe))`)); await click("#saved"); ok(w, "기록에서 아낀 금액으로", await js(`!!document.querySelector("#saved-card")`)); await goBack();
   // 옆의 바를 마우스로 잡아 내린다.
+  // 이번 식단: 좌우 단추로 앞뒤 끼니
+  {
+  await click("#tab-home"); const last = await js("result.menu.length-1"), inView = (sel) => js(`(()=>{const c=document.querySelector('${sel}').getBoundingClientRect(),t=document.querySelector("#tabs"),low=t.hidden?innerHeight:t.getBoundingClientRect().top;return c.top>=0&&c.bottom<=low+1})()`), meal = (i) => js(`now.a.at===${i}&&now.a.id===result.menu[${i}].recipe_id&&document.querySelector("h1").textContent===result.menu[${i}].name&&document.querySelector("#when").textContent.startsWith(slotName(${i}))`);
+  await click("[data-recipe] .name"); await look("21b-끼니넘기기"); ok(w, "이번 식단: 첫 끼니에서는 왼쪽 단추가 꺼지고 언제 먹는지 보임", await meal(0) && await js(`document.querySelector("#prev-recipe").disabled`));
+  for (let i = 1; i <= last; i++) await click("#next-recipe"); ok(w, "이번 식단: 오른쪽 단추로 마지막 끼니까지", last > 0 && await meal(last) && await js(`document.querySelector("#next-recipe").disabled`));
+  await goBack(); ok(w, "이번 식단: 뒤로 한 번이면 식단이고 마지막에 본 끼니가 보임", await js(`now.n==="home"`) && await inView(`[data-more="${last}"]`));
+  await click("#see-all"); await click(`[data-slot="${last}"] .name`); await click("#prev-recipe"); ok(w, "전체 식단에서 연 레시피도 앞 끼니로", await meal(last - 1)); await goBack(); ok(w, "전체 식단으로 돌아옴", await js(`now.n==="plan"`) && await inView(`[data-slot="${last - 1}"]`)); await goBack();
+  await js(`(()=>{const m=result.menu;window.__m=m[1];m[1]=m[0];render(true)})()`); await click("[data-recipe] .name"); await click("#next-recipe"); await click("#next-recipe"); ok(w, "같은 메뉴가 두 끼여도 차례대로 넘어감", await meal(2)); await goBack(); await js("result.menu[1]=__m;render(true)");
+  }
   // 레시피를 보고 뒤로 가면 보던 자리, 좌우 단추로 앞뒤 레시피
   await click("#tab-recipes"); if (!(await js(`document.querySelector('[data-cat="볶음"]').getAttribute("aria-expanded")==="true"`))) await click('[data-cat="볶음"]'); await sleep(80);
   const ids = await js(`[...document.querySelectorAll('[data-fold="볶음"] [data-card]')].map(e=>e.dataset.card)`), card = (i) => `[data-card=${ids[i]}]`, k = Math.floor(ids.length / 2), open = () => js("now.a.id"), top = () => js("app.scrollTop"), sees = (i) => js(`(()=>{const c=document.querySelector("${card(i)}").getBoundingClientRect();return c.top>=0&&c.bottom<=document.querySelector("#tabs").getBoundingClientRect().top+1})()`);
