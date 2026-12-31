@@ -13,3 +13,4 @@ node_modules/
 # 영상·음성
 *.mp4
 *.wav
+!yujin/mvp/mobile/sounds/*.wav
