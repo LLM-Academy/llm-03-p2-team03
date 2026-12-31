@@ -491,16 +491,23 @@ function gripMaker() {
   return (i) => {
     let from = null, y = 0, moved = false, over = null;
     const row = () => g.closest(".irow"), mark = (r) => { if (over !== r) { over?.classList.remove("over"); r?.classList.add("over"); over = r; } };
+    // 칸 사이 틈에 조금 벗어나 놓아도 가장 가까운 끼니로 본다. 원래 있던 자리에 놓으면 그대로 둔다.
+    const target = () => {
+      const home = from.box.top - (app.scrollTop - from.top) * Prefs.get().size; if (y >= home && y <= home + from.box.height) return null;
+      let best = null, near = 24;
+      for (const r of app.querySelectorAll("[data-slot]")) { if (r === row()) continue; const b = r.getBoundingClientRect(), d = Math.max(b.top - y, y - b.bottom, 0); if (d < near) { near = d; best = r; } }
+      return best;
+    };
     const draw = () => {
       row().style.transform = `translateY(${(y - from.y) / Prefs.get().size + app.scrollTop - from.top}px)`;
-      mark([...app.querySelectorAll("[data-slot]")].find((r) => { const b = r.getBoundingClientRect(); return r !== row() && y >= b.top && y <= b.bottom; }) || null);
+      mark(target());
     };
     // 화면 위아래 끝으로 끌고 가면 저절로 스크롤한다.
     const edge = () => { if (!from || !g.isConnected) return; const b = app.getBoundingClientRect(), v = y < b.top + 70 ? -8 : y > b.bottom - 70 ? 8 : 0; if (moved && v) { const max = from.max; app.scrollTop = Math.max(0, Math.min(max, app.scrollTop + v)); draw(); } requestAnimationFrame(edge); };
     const end = (drop) => { if (!from) return; const to = over; from = null; mark(null); row().style.transform = ""; row().classList.remove("drag"); if (drop && to) trade(i, +to.dataset.slot); };
     const g = h("button", { type: "button", class: "grip", "data-grip": i, "aria-pressed": "false", "aria-label": `${slotName(i)} ${result.menu[i].name} 자리 옮기기`,
       onclick: () => { if (moved) { moved = false; return; } if (picked == null) { choose(i); toast("맞바꿀 끼니의 손잡이를 누르세요."); } else if (picked === i) { choose(null); toastBox.hidden = true; } else trade(picked, i); } }, icon("grip"));
-    g.addEventListener("pointerdown", (e) => { if (e.button) return; moved = false; y = e.clientY; from = { y, top: app.scrollTop, max: app.scrollHeight - app.clientHeight }; g.setPointerCapture(e.pointerId); requestAnimationFrame(edge); });
+    g.addEventListener("pointerdown", (e) => { if (e.button) return; moved = false; y = e.clientY; from = { y, box: row().getBoundingClientRect(), top: app.scrollTop, max: app.scrollHeight - app.clientHeight }; g.setPointerCapture(e.pointerId); requestAnimationFrame(edge); });
     g.addEventListener("pointermove", (e) => { if (!from) return; y = e.clientY; if (!moved && Math.abs(y - from.y) < 6) return; if (!moved) { moved = true; choose(null); row().classList.add("drag"); } draw(); });
     g.addEventListener("pointerup", () => end(moved)); g.addEventListener("pointercancel", () => end(false));
     return g;
@@ -618,19 +625,21 @@ function viewRecipes() {
   draw();
   return { body: [header("레시피", scrap("ssalnyang-2"), (() => { const b = pick("all", every, () => { filter = "전부"; }, icon("search"), "전부"); b.id = "all"; return b; })()),
     h("div", { class: "seg big" }, ["맞는 메뉴", "즐겨찾기"].map((f) => pick("", filter === f, () => { filter = f; }, f))), field, count, box,
-    about("레시피는 팀이 만들어 보기 전 초안입니다.", credits())] };
+    about("레시피는 팀이 만들어 보기 전 초안입니다.")] };
 }
-const credits = () => h("details", {}, h("summary", {}, "사진 출처"), h("p", { class: "hint" }, "비슷한 요리의 예시 사진입니다. 이 레시피로 만든 음식이 아니며, 둥글게 잘라 썼습니다."), Object.keys(window.AI_PHOTOS || {}).length > 0 && h("p", { class: "hint" }, "요리 그림 중 일부는 AI(Gemini)로 그렸습니다. 실제 음식 모습과 다를 수 있습니다."), Object.entries(window.PHOTOS).filter(([id]) => recipe(id) && !(window.AI_PHOTOS || {})[id]).map(([id, p]) => h("p", { class: "hint" }, `${recipe(id).name}: `, h("a", { href: p.page, target: "_blank", rel: "noopener" }, p.title), `, ${p.by}, ${p.license}`)));
+// 그림이 AI로 만든 것이라는 안내는 여기(설정의 출처) 한 곳에만 적는다. 예시 사진은 AI 그림이 없는 메뉴에만 쓴다.
+const credits = () => { const old = Object.entries(window.PHOTOS).filter(([id]) => recipe(id) && !window.AI_PHOTOS[id]);
+  return [h("p", { class: "hint", id: "image-credit" }, "요리 그림은 팀원이 AI(Gemini)로 만들었습니다. 실제로 만든 음식과 다를 수 있습니다."), old.length > 0 && h("details", {}, h("summary", {}, "사진 출처"), h("p", { class: "hint" }, "비슷한 요리의 예시 사진입니다. 이 레시피로 만든 음식이 아니며, 둥글게 잘라 썼습니다."), old.map(([id, p]) => h("p", { class: "hint" }, `${recipe(id).name}: `, h("a", { href: p.page, target: "_blank", rel: "noopener" }, p.title), `, ${p.by}, ${p.license}`)))]; };
 let part = "재료";
 function viewRecipe({ id, at }) {
   const r = recipe(id), inPlan = at != null && result.menu[at] === r, items = inPlan ? result.items : Planner.basket([r], D, { people: people(), have: S.have, prices: S.prices }).items, total = inPlan ? Planner.mealCosts(result.menu, result.items, people()).costs[at] : items.reduce((s, i) => s + i.cost, 0), why = blockedWhy(r);
   const rowCost = (x) => { const i = items.find((y) => y.id === x.ingredient_id); return i ? won((i.paid + i.cost) * x.grams * people() / i.needG) : "집에 있음"; };
   const seg = h("div", { class: "seg" }, [["재료", "재료"], ["만드는 법", `만드는 법 · ${r.steps.length}단계`]].map(([v, l]) => pick("", part === v, () => { part = v; }, l)));
   return { cls: "recipe", body: [h("div", { class: "cover " + tone(D.recipes.indexOf(r)) }, plate(r), h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), heart(r)),
-    h("div", { class: "scroll page" }, h("h1", {}, r.name), h("p", { class: "hint" }, [`${r.minutes}분`, r.tool, ...r.review.split(", ").filter((t) => /따로|바꿈/.test(t)), (window.AI_PHOTOS || {})[id] ? "AI 그림" : window.PHOTOS[id] && "예시 사진"].filter(Boolean).join(" · ")), why && h("p", { class: "card alert", role: "alert" }, `내 조건에 맞지 않습니다: ${why}`),
+    h("div", { class: "scroll page" }, h("h1", {}, r.name), h("p", { class: "hint" }, [`${r.minutes}분`, r.tool, ...r.review.split(", ").filter((t) => /따로|바꿈/.test(t)), !window.AI_PHOTOS[id] && window.PHOTOS[id] && "예시 사진"].filter(Boolean).join(" · ")), why && h("p", { class: "card alert", role: "alert" }, `내 조건에 맞지 않습니다: ${why}`),
       h("div", { class: "card line tone sun" }, h("div", { class: "grow" }, h("b", {}, won(total)), h("small", {}, inPlan ? " 이번 식단에서 이 끼니 몫" : r.ingredients.some((x) => S.have.includes(x.ingredient_id)) ? " 이 메뉴만 장볼 때 · 집에 있는 재료는 뺌" : " 이 메뉴만 장볼 때")), h("span", {}, who())), seg,
       part === "재료" ? h("div", { class: "card list" }, r.ingredients.map((x) => h("div", { class: "irow" }, ing(x.ingredient_id), h("b", { class: "grow" }, food(x.ingredient_id).name), h("span", {}, `${Math.round(x.grams * people())}g`), h("span", { class: "won" }, rowCost(x)))), h("p", { class: "hint" }, !r.seasonings.length ? "양념은 따로 필요 없습니다." : `집에 있어야 할 것: ${r.seasonings.map((s) => D.seasonings.find((y) => y.seasoning_id === s).name).join(", ")}`))
-        : h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s), times(s).length > 0 && h("small", { class: "time" }, icon("clock"), times(s).map((t) => t.label).join(", ")))))), part !== "재료" && people() !== 1 && h("p", { class: "hint" }, "만드는 법의 양은 1인분입니다."), safety(), about(`${r.review}.`, r.source && `레시피 출처: ${r.source}`, (window.AI_PHOTOS || {})[id] ? "그림은 AI(Gemini)로 그린 것입니다. 실제로 만든 음식과 다를 수 있습니다." : window.PHOTOS[id] && "사진은 비슷한 요리의 예시입니다. 이 레시피로 만든 음식이 아닙니다.")),
+        : h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s), times(s).length > 0 && h("small", { class: "time" }, icon("clock"), times(s).map((t) => t.label).join(", ")))))), part !== "재료" && people() !== 1 && h("p", { class: "hint" }, "만드는 법의 양은 1인분입니다."), safety(), about(`${r.review}.`, r.source && `레시피 출처: ${r.source}`, !window.AI_PHOTOS[id] && window.PHOTOS[id] && "사진은 비슷한 요리의 예시입니다. 이 레시피로 만든 음식이 아닙니다.")),
     h("footer", { class: "foot" }, act("cook", "primary", () => go("cook", { id, at }), icon("play"), "요리 시작"))] };
 }
 const WORD = { cheese: ["치즈"], ramen: ["라면", "면을", "면과"], somen: ["소면"], walnut: ["호두", "견과"], almond: ["아몬드", "견과"], bread: ["식빵", "빵"], pork: ["돼지고기", "고기", "등심"], chicken: ["닭"], oyster_m: ["버섯"], enoki: ["팽이버섯", "버섯"], button_m: ["양송이"], egg: ["달걀", "계란"], beef: ["소고기", "쇠고기"], zucchini: ["애호박", "호박"], green_chili: ["풋고추", "청고추", "청홍고추"], red_chili: ["홍고추", "붉은 고추"], scallion: ["쪽파", "실파"], radish: ["무를", "무는", "무가", "무와", "무 위", "나박썬 무", "썬 무"], pear: ["배즙", "배는", "배를"], big_napa: ["배추", "배춧잎"], seaweed: ["미역"], mussel: ["홍합"], mussel_shell: ["홍합"], tuna: ["참치"], soybean: ["콩을", "콩은"], broccoli: ["브로콜리", "브로컬리"] };
