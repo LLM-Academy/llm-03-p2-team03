@@ -33,6 +33,7 @@
 | `raw/` | 내려받은 원본 (올리지 않음) |
 | `hyeseon/` | 뭐해먹장 개인 작업 폴더 (hyeseon) |
 | `yujin/` | 뭐해먹장 개인 초안: 조사 노트, 기획 문서, 시제품(`mvp/`), 시험(`test/`) |
+| `yujin/mvp/api/` | AI 메뉴 찾기 서버 함수(Vercel). Gemini를 부른다. 키는 Vercel 환경변수에만 둔다 |
 | `yujin/image-prompts/` | 요리 그림(Gemini) 사람별 복사 페이지와 나눈 목록. 레퍼런스 이미지는 올리지 않음 |
 | `yujin/ai-images/` | AI(Gemini)로 그린 요리 그림 R174~E21을 작게 줄인 JPG (앱은 `yujin/mvp/mobile/photos/ai/`에 넣은 것을 씀) |
 | `yujin/deliverables/` | 제출한 산출물: 기능목록과 일정, 보완한 기획안(PDF), 시연 발표(HTML) |
