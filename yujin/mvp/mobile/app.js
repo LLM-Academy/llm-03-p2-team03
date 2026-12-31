@@ -72,7 +72,7 @@ function go(n, a, replace) {
 window.addEventListener("popstate", (e) => {
   if (!sheet.hidden) { closeSheet(); history.pushState(now, ""); return; }
   now = e.state || { n: "welcome" }; way = "in-back";
-  if (!result && !["welcome", "ask", "usual"].includes(now.n) && !(picks && ["pick", "recipe", "cook"].includes(now.n))) { now = { n: "welcome" }; history.replaceState(now, ""); }
+  if (!result && !["welcome", "ask", "usual", "settings"].includes(now.n) && !(picks && ["pick", "recipe", "cook"].includes(now.n))) { now = { n: "welcome" }; history.replaceState(now, ""); }
   if (now.n === "building") { now = { n: "ask", a: asking().at(-1) }; history.replaceState(now, ""); }
   render();
 });
@@ -287,9 +287,10 @@ function noSetup() {
   let broken = false; try { broken = !!localStorage.getItem(KEEP); } catch {}
   openSheet(broken ? "저장한 설정을 읽지 못했습니다" : "아직 저장한 설정이 없습니다", h("p", {}, broken ? "지금 앱과 맞지 않아 쓰지 않았습니다. 다시 골라 저장해 주세요." : "이 기기에서 한 번 저장하면 다음부터 불러올 수 있습니다."), h("p", {}, "마지막 질문에서 '다음에도 이 설정 쓰기'를 켜세요."), act("load-start", "primary", () => { S = blank(); go("ask", 0); }, "식단 짜러 가기"));
 }
+const gear = () => { const b = act("open-settings", "round gear", () => go("settings"), icon("gear")); b.setAttribute("aria-label", "설정"); return b; };
 function viewWelcome() {
   const kept = savedSetup(), fresh = (cls, t) => act("start", cls, () => { S = blank(); go("ask", 0); }, t);
-  return { cls: "welcome", body: [h("div", { class: "logo" }, h("img", { src: "./stickers/logo.jpg", alt: "뭐해먹장", width: 900, height: 900 })), h("div", { class: "crew" }, scrap("jangjji-1", "memo"), scrap("ssalnyang-main", "plaid"), scrap("pyogo-1", "dot")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
+  return { cls: "welcome", body: [gear(), h("div", { class: "logo" }, h("img", { src: "./stickers/logo.jpg", alt: "뭐해먹장", width: 900, height: 900 })), h("div", { class: "crew" }, scrap("jangjji-1", "memo"), scrap("ssalnyang-main", "plaid"), scrap("pyogo-1", "dot")), h("h1", {}, "이번 주 뭐 해 먹지?"), h("p", { class: "lead" }, "예산만 정하면 식단을 짜고, 배달보다 얼마나 아끼는지 보여 드립니다."),
     // 세 단추는 크기가 같고, 먼저 누를 만한 것 하나만 노랗다. 예시만 작게 둔다.
     h("footer", { class: "foot" }, result && result.menu.length > 0 && act("resume", "ghost", () => go("home"), "보던 식단으로 돌아가기"), fresh(kept ? "ghost" : "primary", "식단 짜러 가기"), act("load", kept ? "primary" : "ghost", kept ? () => go("usual") : noSetup, "설정 불러오기"), act("demo", "text", demo, "예시로 보기"))] };
 }
@@ -546,7 +547,7 @@ function viewJournal() {
   const meter = (cls, n, v) => h("div", { class: "meter fill " + cls }, h("i", { style: `width:${v / Math.max(m.delivery, m.cost, 1) * 100}%` }), h("span", { class: "grow" }, n), h("b", {}, won(v)));
   const mine = (id, label, text, to) => act(id, "mine", () => go(to), h("span", { class: "grow" }, h("small", {}, label), h("b", {}, text)), icon("next"));
   const on = result.menu.length > 0, sv = savings();
-  return { body: [header("월 리포트", scrap("pyogo-main"), (() => { const b = act("open-settings", "round gear", () => go("settings"), icon("gear")); b.setAttribute("aria-label", "설정"); return b; })()),
+  return { body: [header("월 리포트", scrap("pyogo-main"), gear()),
     h("section", { class: "panel journal", id: "month", "data-saved": m.saved }, h("div", { class: "line" }, scrap("jangjji-5"), h("div", { class: "grow" }, h("h2", {}, "가계부"), h("small", {}, `이번 달 ${m.meals}끼 장보기`))),
       h("strong", { class: "big" }, h("small", {}, "배달보다"), h("mark", { class: m.saved < 0 ? "over" : "", "data-up": "" }, won(Math.abs(m.saved))), m.saved < 0 ? " 더 들었어요" : " 아꼈어요"),
       meter("deliv", "배달했다면", m.delivery), meter("market", "장보기로 쓴 돈", m.cost), chart("minty", "주마다 장보기로 쓴 돈 (원)", m.weeks.map((w) => w.cost), (v) => v.toLocaleString("ko-KR")),
@@ -753,7 +754,7 @@ function addSheet() {
   openSheet("더하기", menuItem("add-new", "plus", "새 식단 짜기", "지금 식단은 사라집니다", () => { if (savedSetup()) return go("usual"); S = { ...blank(), base: S.base, pantry: S.pantry }; go("ask", 0); }), menuItem("add-edit", "swap", "조건 고치기", "", editAll), menuItem("add-keep", "check", savedSetup() ? "저장한 설정을 이걸로 바꾸기" : "이 설정 저장하기", "알레르기, 부엌, 양념 등을 이 기기에만", () => { const done = saveSetup(); closeSheet(); toast(done ? "저장했습니다. 다음에는 불러오기만 하면 됩니다." : KEEP_FAIL); }), menuItem("add-report", "chart", "월 리포트 예시", "", () => go("journal")));
 }
 
-/* ---------- 6. 설정: 월 리포트 오른쪽 위 톱니바퀴로 연다. 값과 소리는 settings.js ---------- */
+/* ---------- 6. 설정: 첫 화면과 월 리포트의 오른쪽 위 톱니바퀴로 연다. 값과 소리는 settings.js ---------- */
 function viewSettings() {
   const p = Prefs.get(), save = (o) => { if (!Prefs.set(o)) toast("이 브라우저에서는 저장이 막혀 있어 지금만 바뀝니다."); };
   const choice = (id, label, key, list) => h("div", { class: "setrow tall", id }, h("b", {}, label), h("div", { class: "seg", style: `grid-template-columns:repeat(${list.length},1fr)` }, list.map(([v, t]) => pick("", p[key] === v, () => save({ [key]: v }), t))));
@@ -764,7 +765,7 @@ function viewSettings() {
   return { cls: "set-view", body: [back("설정"),
     group("내 정보", link("set-usual", "저장한 식단 조건", "알레르기, 부엌, 양념 등", () => savedSetup() ? go("usual") : noSetup()), Stats.AGES.length > 0 && link("set-age", "나이대와 익명 통계", "", openAge), link("set-wipe", "이 기기의 기록 지우기", "즐겨찾기, 저장한 조건, 설정", askWipe)),
     group("글씨", choice("set-size", "크기", "size", [[1, "보통"], [1.1, "크게"], [1.2, "아주 크게"]])),
-    group("소리", onoff("bgm", "배경음악", Prefs.hasBgm ? "" : "음악은 준비 중이에요"), volume("bgmVol", "bgm", "배경음악 크기"), onoff("fx", "효과음", "누를 때와 장보기를 마칠 때"), volume("fxVol", "fx", "효과음 크기")),
+    group("소리", onoff("bgm", "배경음악", ""), volume("bgmVol", "bgm", "배경음악 크기"), onoff("fx", "효과음", "누를 때와 장보기를 마칠 때"), volume("fxVol", "fx", "효과음 크기")),
     group("화면", onoff("awake", "요리할 때 화면 켜 두기", navigator.wakeLock ? "요리 화면에서만 켜져 있어요" : "이 브라우저에서는 쓸 수 없어요"), onoff("still", "움직임 줄이기", "화면이 미끄러지거나 튀지 않아요")),
     group("앱 정보", link("set-privacy", "개인정보 안내", "", privacy), link("set-credits", "출처", "사진, 그림, 글꼴", () => openSheet("출처", credits(), h("p", { class: "hint" }, "글꼴은 Mona12(Monad ABXY)와 Pretendard를 고쳐 썼습니다. 모두 OFL 라이선스입니다."))))] };
 }
