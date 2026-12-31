@@ -51,7 +51,7 @@
     "file": "ai/R09.jpg",
     "name": "대파 달걀볶음밥",
     "model": "Gemini 앱 (edu)",
-    "made": "2026-12-29"
+    "made": "2026-12-31"
   },
   "R10": {
     "file": "ai/R10.jpg",
@@ -64,5 +64,491 @@
     "name": "닭고기 감자조림",
     "model": "Gemini 앱 (edu)",
     "made": "2026-12-29"
+  },
+  "R12": {
+    "file": "ai/R12.jpg",
+    "name": "새우 양배추볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R13": {
+    "file": "ai/R13.jpg",
+    "name": "돼지고기 콩나물볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R14": {
+    "file": "ai/R14.jpg",
+    "name": "알배추 버섯찜",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R15": {
+    "file": "ai/R15.jpg",
+    "name": "양배추 버섯볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R16": {
+    "file": "ai/R16.jpg",
+    "name": "가지된장찜",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R17": {
+    "file": "ai/R17.jpg",
+    "name": "가지볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R18": {
+    "file": "ai/R18.jpg",
+    "name": "갈치고추장구이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R19": {
+    "file": "ai/R19.jpg",
+    "name": "갈치구이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-29"
+  },
+  "R20": {
+    "file": "ai/R20.jpg",
+    "name": "갈치무조림",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R21": {
+    "file": "ai/R21.jpg",
+    "name": "갈치조림",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R22": {
+    "file": "ai/R22.jpg",
+    "name": "감자느타리버섯국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R23": {
+    "file": "ai/R23.jpg",
+    "name": "감자조림",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R24": {
+    "file": "ai/R24.jpg",
+    "name": "고등어김치조림",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R25": {
+    "file": "ai/R25.jpg",
+    "name": "김치볶음밥",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R26": {
+    "file": "ai/R26.jpg",
+    "name": "김치수제비",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R27": {
+    "file": "ai/R27.jpg",
+    "name": "꽃게살국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R28": {
+    "file": "ai/R28.jpg",
+    "name": "낙지볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R29": {
+    "file": "ai/R29.jpg",
+    "name": "낙지브로콜리볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R30": {
+    "file": "ai/R30.jpg",
+    "name": "된장시금치옹심이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R31": {
+    "file": "ai/R31.jpg",
+    "name": "두부국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R32": {
+    "file": "ai/R32.jpg",
+    "name": "두부두루치기",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R33": {
+    "file": "ai/R33.jpg",
+    "name": "두부오믈렛",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R34": {
+    "file": "ai/R34.jpg",
+    "name": "두부탕",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R35": {
+    "file": "ai/R35.jpg",
+    "name": "무맑은국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R36": {
+    "file": "ai/R36.jpg",
+    "name": "미역국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R37": {
+    "file": "ai/R37.jpg",
+    "name": "미역냉국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R38": {
+    "file": "ai/R38.jpg",
+    "name": "미역수제비",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R39": {
+    "file": "ai/R39.jpg",
+    "name": "부추전",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R40": {
+    "file": "ai/R40.jpg",
+    "name": "불고기",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R41": {
+    "file": "ai/R41.jpg",
+    "name": "소고기 양송이볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R42": {
+    "file": "ai/R42.jpg",
+    "name": "시금치 달걀말이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R43": {
+    "file": "ai/R43.jpg",
+    "name": "어묵 김치볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R44": {
+    "file": "ai/R44.jpg",
+    "name": "오믈렛",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R45": {
+    "file": "ai/R45.jpg",
+    "name": "오징어볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R46": {
+    "file": "ai/R46.jpg",
+    "name": "전복리조또",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R47": {
+    "file": "ai/R47.jpg",
+    "name": "조기매운탕",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R48": {
+    "file": "ai/R48.jpg",
+    "name": "찬밥전",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R49": {
+    "file": "ai/R49.jpg",
+    "name": "참치김치찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R50": {
+    "file": "ai/R50.jpg",
+    "name": "콩나물부추볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R51": {
+    "file": "ai/R51.jpg",
+    "name": "애호박 두부찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R52": {
+    "file": "ai/R52.jpg",
+    "name": "홍합 배춧국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R53": {
+    "file": "ai/R53.jpg",
+    "name": "홍합미역국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R54": {
+    "file": "ai/R54.jpg",
+    "name": "홍합탕",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R55": {
+    "file": "ai/R55.jpg",
+    "name": "고등어양념구이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R56": {
+    "file": "ai/R56.jpg",
+    "name": "깻잎애호박찜",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R57": {
+    "file": "ai/R57.jpg",
+    "name": "닭순대",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R58": {
+    "file": "ai/R58.jpg",
+    "name": "된장국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R59": {
+    "file": "ai/R59.jpg",
+    "name": "돼지고기 깻잎전",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R60": {
+    "file": "ai/R60.jpg",
+    "name": "새우완자찜",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R61": {
+    "file": "ai/R61.jpg",
+    "name": "양배추 고기말이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R62": {
+    "file": "ai/R62.jpg",
+    "name": "완자김치찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R63": {
+    "file": "ai/R63.jpg",
+    "name": "콩비지찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R64": {
+    "file": "ai/R64.jpg",
+    "name": "가지 소고기볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R65": {
+    "file": "ai/R65.jpg",
+    "name": "감자미역국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R66": {
+    "file": "ai/R66.jpg",
+    "name": "다시마 달걀말이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R67": {
+    "file": "ai/R67.jpg",
+    "name": "고등어 강정",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R68": {
+    "file": "ai/R68.jpg",
+    "name": "고등어조림",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R69": {
+    "file": "ai/R69.jpg",
+    "name": "고등어카레탕수",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R70": {
+    "file": "ai/R70.jpg",
+    "name": "고추장스파게티",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R71": {
+    "file": "ai/R71.jpg",
+    "name": "국수전골",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R72": {
+    "file": "ai/R72.jpg",
+    "name": "김치두부쌈",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R73": {
+    "file": "ai/R73.jpg",
+    "name": "김치홍합국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R74": {
+    "file": "ai/R74.jpg",
+    "name": "깐풍기",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-30"
+  },
+  "R75": {
+    "file": "ai/R75.jpg",
+    "name": "소고기 무 곰탕",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R76": {
+    "file": "ai/R76.jpg",
+    "name": "꽃게찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R77": {
+    "file": "ai/R77.jpg",
+    "name": "꽃상추쌈",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R78": {
+    "file": "ai/R78.jpg",
+    "name": "다시마냉국",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R79": {
+    "file": "ai/R79.jpg",
+    "name": "닭강정",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R80": {
+    "file": "ai/R80.jpg",
+    "name": "돼지고기 파인애플볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R81": {
+    "file": "ai/R81.jpg",
+    "name": "동태찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R82": {
+    "file": "ai/R82.jpg",
+    "name": "돼지불고기",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R83": {
+    "file": "ai/R83.jpg",
+    "name": "두부 달걀전",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R84": {
+    "file": "ai/R84.jpg",
+    "name": "두부 튀김 조림",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R85": {
+    "file": "ai/R85.jpg",
+    "name": "두부굴찌개",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R86": {
+    "file": "ai/R86.jpg",
+    "name": "소고기 떡갈비",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R87": {
+    "file": "ai/R87.jpg",
+    "name": "마늘 불고기 덮밥",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R88": {
+    "file": "ai/R88.jpg",
+    "name": "매운가지볶음",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R89": {
+    "file": "ai/R89.jpg",
+    "name": "참치 카레주먹밥",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R90": {
+    "file": "ai/R90.jpg",
+    "name": "물만두",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R91": {
+    "file": "ai/R91.jpg",
+    "name": "바나나 달걀말이",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
+  },
+  "R92": {
+    "file": "ai/R92.jpg",
+    "name": "밥 샌드위치",
+    "model": "Gemini 앱 (edu)",
+    "made": "2026-12-31"
   }
 }
