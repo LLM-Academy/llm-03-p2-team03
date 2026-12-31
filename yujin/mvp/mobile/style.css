@@ -292,3 +292,5 @@ p, small, summary, .line > span, .grow, .right, .lead { -webkit-text-stroke:.4px
 .welcome .logo { width:92%; margin:14px auto 0; align-self:center; aspect-ratio:auto; transform:rotate(-2.5deg); filter:drop-shadow(0 0 .6px #3d2b1f80) drop-shadow(0 3px 3px #3d2b1f4d); }
 .welcome .logo img { height:auto; max-height:100%; -webkit-mask:none; mask:none; } @media (min-height:701px) { .welcome .logo { margin-top:50px; } }
 .welcome .crew { margin:4px 0 12px; } .welcome .crew .scrap { width:116px; height:116px; filter:drop-shadow(0 0 .6px #3d2b1f80) drop-shadow(0 3px 3px #3d2b1f4d); } @media (max-width:350px), (max-height:700px) { .welcome .crew { margin:-2px 0 4px; } .welcome .crew .scrap { width:80px; height:80px; } }
+/* 레시피 위 그림: 둥근 그림이 아래 종이에 가려지지 않게 칸 높이를 그림에 맞춘다. 12(위) + 그림 + 14(아래) + 28(종이가 겹치는 만큼) */
+.cover { --pic:calc(214px / var(--zoom, 1)); height:calc(var(--pic) + 54px); } .cover .plate { width:var(--pic); height:var(--pic); margin-left:calc(var(--pic) / -2); } @media (max-height:700px) { .cover { --pic:calc(172px / var(--zoom, 1)); } }

@@ -1,5 +1,5 @@
 // 새 파일을 먼저 받고, 인터넷이 끊기면 저장해 둔 것을 쓴다. 시장 안에서 신호가 약해도 열리게 한다.
-const CACHE = "mwohae-63";
+const CACHE = "mwohae-64";
 // 사진 목록은 두 파일에서 그대로 읽는다. 사진을 늘려도 여기는 고치지 않는다.
 self.window = self; importScripts("./photos-ai.js");
 const FILES = ["./index.html", "./style.css", "./mwohae-stats.js", "./settings.js", "./app.js", "./roll.js", "./sfx.js", "./sounds/click.wav", "./sounds/pixel-kitchen.mp3", "./art.js", "./market-map.js", "./photos-ai.js", "./fonts/MwohaePixel-Regular.woff2", "./fonts/MwohaePixel-Bold.woff2", "./fonts/Pretendard-Medium.subset.woff2", "./fonts/Pretendard-Bold.subset.woff2", ...["logo-cut.webp", "cart.png", "tofu.png", "spoon.png", "tomato.png", "zucchini.png"].map((f) => "./stickers/" + f), ...["jangjji", "pyogo", "ssalnyang"].flatMap((n) => ["main", 1, 2, 3, 4, 5, 6].map((k) => `./mascots/${n}-${k}.webp`)), "./nutrition.json", "./extra.json", "./manifest.webmanifest", "./icons/icon.svg", "./icons/icon-192.png", "./icons/icon-512.png", "../planner.js", "../assets/sample.json", ...Object.values(self.AI_PHOTOS || {}).map((f) => "./photos/" + f)];
