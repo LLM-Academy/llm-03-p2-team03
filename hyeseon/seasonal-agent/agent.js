@@ -136,7 +136,8 @@ async function main() {
   const ingredient = args[0] || "굴";
   const month = Number(args[1] || now.getUTCMonth() + 1);
   const today = now.toISOString().slice(0, 10);
-  const file = path.join(__dirname, "out", `${today.slice(0, 4)}-${String(month).padStart(2, "0")}-${ingredient}.json`);
+  const year = now.getUTCFullYear() + (month < now.getUTCMonth() + 1 ? 1 : 0); // 지난 달 번호는 내년
+  const file = path.join(__dirname, "out", `${year}-${String(month).padStart(2, "0")}-${ingredient}.json`);
   if (fs.existsSync(file) && JSON.parse(fs.readFileSync(file, "utf8")).status !== "실패" && !process.argv.includes("--again"))
     return console.log(`이미 결과가 있습니다: ${file}\n다시 만들려면 --again`);
 
