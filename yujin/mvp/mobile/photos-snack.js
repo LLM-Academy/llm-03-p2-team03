@@ -1,5 +1,5 @@
 // 야식과 디저트의 예시 사진. 자세한 출처는 photos/CREDITS-snack.md
-Object.assign(window.PHOTOS, {
+window.PHOTOS = {
   "N04": {
     "file": "N04.jpg",
     "title": "2022-05-30 20 29 47 Freshly-prepared home-made french fries in the Mountainview section of Ewing Township, Mercer County, New Jersey",
@@ -119,4 +119,4 @@ Object.assign(window.PHOTOS, {
     "license": "Public domain",
     "page": "https://commons.wikimedia.org/wiki/File:A_slice_of_bread_pudding.JPG"
   }
-});
+};

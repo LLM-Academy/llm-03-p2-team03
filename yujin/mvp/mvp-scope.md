@@ -16,7 +16,7 @@
 아래 서버를 켜고 `http://localhost:8000/mobile/`을 연다. 계산 엔진과 가격 자료는 v0과 함께 쓴다. 화면 흐름은 [WisprFood](../market/wisprfood.md)를 따랐고, 이름·그림·문구는 우리 것이다.
 
 - 배치는 받은 시안 `Design_1.png`(식단 = Meal Plan, 기록 = Journal)를, 색과 결은 `LOGO.png`를 따른다: 하늘색 천, 줄노트, 마스킹테이프, 갈색 손그림 선, 스티커. 첫 화면과 앱 아이콘은 로고이고, 꾸밈 그림은 로고에서 오려 냈다(`mvp/mobile/stickers/`).
-- 음식 사진은 위키미디어 공용의 자유 이용 사진이며 비슷한 요리의 예시다(`mvp/mobile/photos/CREDITS.md`). 글꼴은 Mona12(Monad ABXY, OFL)에서 한글과 필요한 글자만 남긴 `MwohaePixel`을 쓰고, 없는 글자만 [Pretendard](https://github.com/orioncactus/pretendard) v1.3.9(OFL)로 채운다(`mvp/mobile/fonts/`, 2026-12-31 만듦). 읽기 어렵다는 멘토 의견(2026-12-30)에 따라 제목·가격·단추와 작은 글씨는 두꺼운 것, 설명은 16px 이상의 얇은 것으로 나눴다.
+- 밥·반찬 그림은 AI(Gemini)로 그렸고, 야식·디저트 일부는 위키미디어 공용의 자유 이용 사진이며 비슷한 요리의 예시다(`mvp/mobile/photos/CREDITS-snack.md`). 글꼴은 Mona12(Monad ABXY, OFL)에서 한글과 필요한 글자만 남긴 `MwohaePixel`을 쓰고, 없는 글자만 [Pretendard](https://github.com/orioncactus/pretendard) v1.3.9(OFL)로 채운다(`mvp/mobile/fonts/`, 2026-12-31 만듦). 읽기 어렵다는 멘토 의견(2026-12-30)에 따라 제목·가격·단추와 작은 글씨는 두꺼운 것, 설명은 16px 이상의 얇은 것으로 나눴다.
 - 끼니는 아침, 점심, 저녁에서 고른다. 야식과 디저트는 2026-12-29에 뺐다. 자료(`mvp/mobile/extra.json`)와 사진은 남겨 두었지만, 끼니로 쓰지 않는 메뉴는 앱에 나오지 않는다. "특별한 날" 분류는 팀 초안이다.
 - "오늘 당기는 맛은?"은 고른 끼니가 딱 하나일 때만 묻는다(예: 화요일 점심. 디저트는 끼니로 세지 않는다). 여기서 고른 맛을 먼저 넣는다. 맛은 자극적인 맛, 따뜻한 집밥, 간편하게, 특별한 날 넷이다.
 - 마스코트 셋을 스크랩북 스티커처럼 붙였다(`mvp/mobile/mascots/`, 원본은 팀이 준 jangjji·pyogo·ssalnyang.zip). jangjji는 장보기와 돈, pyogo는 시간, ssalnyang은 요리를 맡는다. 그림은 고치지 않고 흰 테두리만 둘렀다. 다만 `pyogo-1`은 옆에 남아 있던 희미한 얼룩만 지웠다(2026-12-31). 첫 화면은 네모 종이 없이 윤곽을 따라 오린 스티커로 붙이고, 로고도 글자와 그림만 오린 `stickers/logo-cut.webp`를 쓴다(원본 `logo.jpg`는 남겨 둠).
