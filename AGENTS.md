@@ -34,6 +34,7 @@
 | `hyeseon/` | 뭐해먹장 개인 작업 폴더 (hyeseon) |
 | `yujin/` | 뭐해먹장 개인 초안: 조사 노트, 기획 문서, 시제품(`mvp/`), 시험(`test/`) |
 | `yujin/image-prompts/` | 요리 그림(Gemini) 사람별 복사 페이지와 나눈 목록. 레퍼런스 이미지는 올리지 않음 |
+| `yujin/ai-images/` | AI(Gemini)로 그린 요리 그림 R174~E21을 작게 줄인 JPG (앱에는 아직 안 넣음) |
 | `yujin/deliverables/` | 제출한 산출물: 기능목록과 일정, 보완한 기획안(PDF), 시연 발표(HTML) |
 | `jiwon/` | 뭐해먹장 이용 통계 에이전트(jiwon): 익명 기록 받기, 하루 한 번 분석, 요즘 탭·가계부에 보일 통계 |
 | `hyebin/` | 뭐해먹장 AWS Amplify 배포 스크립트와 사용법 (hyebin) |
