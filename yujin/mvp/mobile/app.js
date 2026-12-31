@@ -306,7 +306,11 @@ function openAge() {
 }
 function viewTrend() {
   if (!newsCache) loadNews().then(() => { if (now.n === "trend") render(true); });
-  const top = header("요즘 뭐해먹장", scrap("jangjji-2"));
+  const box=(c,...kids)=>h("div",{class:c},...kids);
+  const top=box("mast",box("issue","★  뭐해먹장 편집부",h("b",{},newsCache?.day?.replaceAll("-",".") || "KITCHEN CLUB")),
+    h("h1",{},h("em",{},"요즘")," 뭐해먹장",h("i",{},"!")),
+    box("pals",scrap("jangjji-main"),scrap("ssalnyang-main"),scrap("pyogo-main")));
+  const lead=(who,k,title,sub)=>box("lead",scrap(who),box("copy",h("b",{},k),h("h2",{},title),h("small",{},sub.filter(Boolean).join(" · "))));
   const set = act("trend-age", "ghost wide", openAge, "나이대·통계 보태기 설정"), d = newsCache && newsCache.data;
   const wrap = (...kids) => ({ cls: "trend", body: [top, ...kids] });
   if (!newsCache) return wrap(h("p", { class: "center hint" }, "소식을 불러오는 중입니다."));
@@ -317,15 +321,16 @@ function viewTrend() {
   const liked = d.likes.map((x) => [recipe(x.id), x.n]).filter(([r]) => r), first = d.have[0];
   const uses = first ? D.recipes.filter((r) => r.ingredients.some((g) => g.ingredient_id === first.id) && (!result || !blockedWhy(r))).sort((a, b) => a.minutes - b.minutes).slice(0, 2) : [];
   return wrap(
-    d.yesterday.people > 0 && h("div", { class: "card tone sun", id: "trend-yesterday" }, h("small", {}, "어제 소식"), h("b", {}, newsSay("yesterday") ? newsSay("yesterday").text : `${d.yesterday.people}명이 식단을 짰어요`)),
-    h("section", { id: "trend-budget" }, h("h2", {}, "나이대별 한 끼 예산"),
+    d.yesterday.people > 0 && h("div", { class: "card tone sun", id: "trend-yesterday" }, h("small", {}, "어제의 식탁"), h("b", {}, newsSay("yesterday") ? newsSay("yesterday").text : `${d.yesterday.people}명이 식단을 짰어요`)),
+    box("index",...[["likes","인기 메뉴",liked.length],["have","냉장고",d.have.length],["budget","한 끼 예산",1]].filter(x=>x[2]).map(([key,label])=>btn("",()=>document.getElementById("trend-"+key).scrollIntoView({behavior:calm()?"instant":"smooth"}),label))),
+    liked.length > 0 && h("section", { id: "trend-likes" }, lead("ssalnyang-2","01  쌀냥의 인기 차트","하트 많이 받은 한 끼",[d.windows?.likes,"사진을 눌러 레시피 보기"]), said("likes"), h("div", { class: "grid2" }, liked.map(([r, n], i) => tile(r, i, `♥ ${n}명`)))),
+    d.have.length > 0 && h("section", { id: "trend-have" }, lead("pyogo-4","02  표고의 냉장고 탐방","다들 뭘 쟁여 뒀을까?",[d.windows?.have,"냉장고 속 단골 재료"]), said("have"),
+      h("div", { class: "have-top" }, d.have.map((x, i) => h("div", { class: "card line" }, h("b", { class: "rank" }, `${i + 1}`), ing(x.id), h("b", { class: "grow" }, x.name), h("small", {}, `${x.n}명`)))),
+      uses.length > 0 && [h("p", { class: "lbl" }, `${ro(first.name)} 만드는 메뉴`), h("div", { class: "grid2" }, uses.map((r, i) => tile(r, i + 3, `${r.minutes}분`)))]),
+    h("section", { id: "trend-budget" }, lead("jangjji-3","03  장찌의 가계부","한 끼에 얼마 써?",[d.windows?.budgets,"나이대별 평균 예산"]),
       mine ? h("div", { class: "card", id: "my-budget" }, h("small", {}, `${age} 평균`), h("strong", {}, won(mine.avg)), h("small", {}, `${mine.n}명 · ${d.windows.budgets} · 추정`))
         : age ? h("p", { class: "hint" }, `아직 ${josa(age, "은", "는")} 5명이 안 모였어요. 5명이 넘으면 보여 드려요.`) : act("pick-age", "ghost wide", openAge, "내 나이대 고르고 비교하기"),
       d.budgets.length ? d.budgets.map((b) => h("div", { class: "meter fill" + (b.age === age ? " me" : "") }, h("i", { style: `width:${b.avg / max * 100}%` }), h("span", { class: "grow" }, b.age), h("b", {}, won(b.avg)))) : h("p", { class: "hint" }, "아직 5명 넘게 모인 나이대가 없어요.")),
-    liked.length > 0 && h("section", { id: "trend-likes" }, h("h2", {}, "요즘 좋아요가 많은 메뉴"), said("likes"), h("div", { class: "grid2" }, liked.map(([r, n], i) => tile(r, i, `하트 ${n}명`)))),
-    d.have.length > 0 && h("section", { id: "trend-have" }, h("h2", {}, "냉장고에 가장 많이 있는 재료"), said("have"),
-      h("div", { class: "have-top" }, d.have.map((x, i) => h("div", { class: "card line" }, h("b", { class: "rank" }, `${i + 1}`), ing(x.id), h("b", { class: "grow" }, x.name), h("small", {}, `${x.n}명`)))),
-      uses.length > 0 && [h("p", { class: "lbl" }, `${ro(first.name)} 만드는 메뉴`), h("div", { class: "grid2" }, uses.map((r, i) => tile(r, i + 3, `${r.minutes}분`)))]),
     h("p", { class: "hint", id: "trend-basis" }, `뭐해먹장 이용자가 익명으로 보탠 기록을 하루 한 번 셉니다(${+mm}월 ${+dd}일 분석). 사람 수는 기기 수, 예산은 평균(추정)입니다.${newsCache.source === "ai" ? " 문장은 AI(Gemini)가 다듬었습니다." : ""}`), set);
 }
 function demo() { S = blank(); Object.assign(S, { demo: true, days: [0, 1, 2], meals: [2], budget: 20000, tools: ["프라이팬", "전자레인지"], maxMinutes: 20, diet: "", allergies: ["달걀"], noAllergy: false }); build(); }
