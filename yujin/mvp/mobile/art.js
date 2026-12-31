@@ -29,12 +29,10 @@
 
   const SPOTS = [[0, -20, 1.5], [-32, 6, 1.35], [30, 8, 1.35], [0, 26, 1.2], [-20, -34, 1], [26, -30, 1], [-34, 34, .9], [34, 34, .9]];
   // 카드 밖으로 걸치는 둥근 접시. 바탕이 없다.
-  // AI 그림이 있으면 AI 그림을, 없으면 예시 사진을, 그것도 없으면 직접 그린 그림을 쓴다.
+  // AI 그림이 있으면 AI 그림을, 없으면 직접 그린 그림을 쓴다.
   function plate(r) {
     const ai = (window.AI_PHOTOS || {})[r.recipe_id];
     if (ai) { const s = document.createElement("span"), im = new Image(); s.className = "plate ai"; im.src = "./photos/" + ai; im.alt = ""; s.append(im); return s; }
-    const ph = window.PHOTOS[r.recipe_id];
-    if (ph) { const s = document.createElement("span"), im = new Image(); s.className = "plate"; im.src = "./photos/" + ph.file; im.alt = ""; s.append(im); return s; }
     const food = r.style === "국물" ? "#c98544" : r.taste === "매콤" ? "#e8774a" : "#fbf1da", ids = r.ingredients.map((x) => x.ingredient_id);
     const fill = SPOTS.map((s, k) => k < Math.max(6, ids.length) ? `<g transform="translate(${100 + s[0] * 1.15 - 22 * s[2]} ${100 + s[1] * 1.15 - 22 * s[2]}) rotate(${k * 47 % 60 - 30} ${22 * s[2]} ${22 * s[2]}) scale(${s[2] * 1.1})">${draw(ids[k % ids.length])}</g>` : "").join("");
     return svg("0 0 200 200", `<circle cx="100" cy="100" r="98" fill="#fff"/><circle cx="100" cy="100" r="97" fill="none" stroke="#0001" stroke-width="2"/><circle cx="100" cy="100" r="82" fill="${food}"/><circle cx="100" cy="100" r="82" fill="none" stroke="#0000000f" stroke-width="5"/>${fill}`, "plate");

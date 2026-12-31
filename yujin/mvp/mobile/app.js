@@ -627,19 +627,18 @@ function viewRecipes() {
     h("div", { class: "seg big" }, ["맞는 메뉴", "즐겨찾기"].map((f) => pick("", filter === f, () => { filter = f; }, f))), field, count, box,
     about("레시피는 팀이 만들어 보기 전 초안입니다.")] };
 }
-// 그림이 AI로 만든 것이라는 안내는 여기(설정의 출처) 한 곳에만 적는다. 예시 사진은 AI 그림이 없는 메뉴에만 쓴다.
-const credits = () => { const old = Object.entries(window.PHOTOS).filter(([id]) => recipe(id) && !window.AI_PHOTOS[id]);
-  return [h("p", { class: "hint", id: "image-credit" }, "요리 그림은 팀원이 AI(Gemini)로 만들었습니다. 실제로 만든 음식과 다를 수 있습니다."), old.length > 0 && h("details", {}, h("summary", {}, "사진 출처"), h("p", { class: "hint" }, "비슷한 요리의 예시 사진입니다. 이 레시피로 만든 음식이 아니며, 둥글게 잘라 썼습니다."), old.map(([id, p]) => h("p", { class: "hint" }, `${recipe(id).name}: `, h("a", { href: p.page, target: "_blank", rel: "noopener" }, p.title), `, ${p.by}, ${p.license}`)))]; };
+// 그림이 AI로 만든 것이라는 안내는 여기(설정의 출처) 한 곳에만 적는다.
+const credits = () => h("p", { class: "hint", id: "image-credit" }, "요리 그림은 팀원이 AI(Gemini)로 만들었습니다. 실제로 만든 음식과 다를 수 있습니다.");
 let part = "재료";
 function viewRecipe({ id, at }) {
   const r = recipe(id), inPlan = at != null && result.menu[at] === r, items = inPlan ? result.items : Planner.basket([r], D, { people: people(), have: S.have, prices: S.prices }).items, total = inPlan ? Planner.mealCosts(result.menu, result.items, people()).costs[at] : items.reduce((s, i) => s + i.cost, 0), why = blockedWhy(r);
   const rowCost = (x) => { const i = items.find((y) => y.id === x.ingredient_id); return i ? won((i.paid + i.cost) * x.grams * people() / i.needG) : "집에 있음"; };
   const seg = h("div", { class: "seg" }, [["재료", "재료"], ["만드는 법", `만드는 법 · ${r.steps.length}단계`]].map(([v, l]) => pick("", part === v, () => { part = v; }, l)));
   return { cls: "recipe", body: [h("div", { class: "cover " + tone(D.recipes.indexOf(r)) }, plate(r), h("button", { type: "button", class: "round", "aria-label": "뒤로", onclick: () => history.back() }, icon("back")), heart(r)),
-    h("div", { class: "scroll page" }, h("h1", {}, r.name), h("p", { class: "hint" }, [`${r.minutes}분`, r.tool, ...r.review.split(", ").filter((t) => /따로|바꿈/.test(t)), !window.AI_PHOTOS[id] && window.PHOTOS[id] && "예시 사진"].filter(Boolean).join(" · ")), why && h("p", { class: "card alert", role: "alert" }, `내 조건에 맞지 않습니다: ${why}`),
+    h("div", { class: "scroll page" }, h("h1", {}, r.name), h("p", { class: "hint" }, [`${r.minutes}분`, r.tool, ...r.review.split(", ").filter((t) => /따로|바꿈/.test(t))].filter(Boolean).join(" · ")), why && h("p", { class: "card alert", role: "alert" }, `내 조건에 맞지 않습니다: ${why}`),
       h("div", { class: "card line tone sun" }, h("div", { class: "grow" }, h("b", {}, won(total)), h("small", {}, inPlan ? " 이번 식단에서 이 끼니 몫" : r.ingredients.some((x) => S.have.includes(x.ingredient_id)) ? " 이 메뉴만 장볼 때 · 집에 있는 재료는 뺌" : " 이 메뉴만 장볼 때")), h("span", {}, who())), seg,
       part === "재료" ? h("div", { class: "card list" }, r.ingredients.map((x) => h("div", { class: "irow" }, ing(x.ingredient_id), h("b", { class: "grow" }, food(x.ingredient_id).name), h("span", {}, `${Math.round(x.grams * people())}g`), h("span", { class: "won" }, rowCost(x)))), h("p", { class: "hint" }, !r.seasonings.length ? "양념은 따로 필요 없습니다." : `집에 있어야 할 것: ${r.seasonings.map((s) => D.seasonings.find((y) => y.seasoning_id === s).name).join(", ")}`))
-        : h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s), times(s).length > 0 && h("small", { class: "time" }, icon("clock"), times(s).map((t) => t.label).join(", ")))))), part !== "재료" && people() !== 1 && h("p", { class: "hint" }, "만드는 법의 양은 1인분입니다."), safety(), about(`${r.review}.`, r.source && `레시피 출처: ${r.source}`, !window.AI_PHOTOS[id] && window.PHOTOS[id] && "사진은 비슷한 요리의 예시입니다. 이 레시피로 만든 음식이 아닙니다.")),
+        : h("ol", { class: "steps" }, r.steps.map((s, i) => h("li", { class: "card" }, h("i", {}, i + 1), h("div", {}, h("p", {}, s), chips(r, s), times(s).length > 0 && h("small", { class: "time" }, icon("clock"), times(s).map((t) => t.label).join(", ")))))), part !== "재료" && people() !== 1 && h("p", { class: "hint" }, "만드는 법의 양은 1인분입니다."), safety(), about(`${r.review}.`, r.source && `레시피 출처: ${r.source}`)),
     h("footer", { class: "foot" }, act("cook", "primary", () => go("cook", { id, at }), icon("play"), "요리 시작"))] };
 }
 const WORD = { cheese: ["치즈"], ramen: ["라면", "면을", "면과"], somen: ["소면"], walnut: ["호두", "견과"], almond: ["아몬드", "견과"], bread: ["식빵", "빵"], pork: ["돼지고기", "고기", "등심"], chicken: ["닭"], oyster_m: ["버섯"], enoki: ["팽이버섯", "버섯"], button_m: ["양송이"], egg: ["달걀", "계란"], beef: ["소고기", "쇠고기"], zucchini: ["애호박", "호박"], green_chili: ["풋고추", "청고추", "청홍고추"], red_chili: ["홍고추", "붉은 고추"], scallion: ["쪽파", "실파"], radish: ["무를", "무는", "무가", "무와", "무 위", "나박썬 무", "썬 무"], pear: ["배즙", "배는", "배를"], big_napa: ["배추", "배춧잎"], seaweed: ["미역"], mussel: ["홍합"], mussel_shell: ["홍합"], tuna: ["참치"], soybean: ["콩을", "콩은"], broccoli: ["브로콜리", "브로컬리"] };
@@ -776,7 +775,7 @@ function viewSettings() {
     group("글씨", choice("set-size", "크기", "size", [[1, "보통"], [1.1, "크게"], [1.2, "아주 크게"]])),
     group("소리", onoff("bgm", "배경음악", ""), volume("bgmVol", "bgm", "배경음악 크기"), onoff("fx", "효과음", "누를 때와 장보기를 마칠 때"), volume("fxVol", "fx", "효과음 크기")),
     group("화면", onoff("awake", "요리할 때 화면 켜 두기", navigator.wakeLock ? "요리 화면에서만 켜져 있어요" : "이 브라우저에서는 쓸 수 없어요"), onoff("still", "움직임 줄이기", "화면이 미끄러지거나 튀지 않아요")),
-    group("앱 정보", link("set-privacy", "개인정보 안내", "", privacy), link("set-credits", "출처", "사진, 그림, 글꼴, 소리", () => openSheet("출처", credits(), h("p", { class: "hint" }, "글꼴은 Mona12(Monad ABXY)와 Pretendard를 고쳐 썼습니다. 모두 OFL 라이선스입니다."), h("p", { class: "hint", id: "sound-credit" }, "배경음악과 버튼 효과음은 팀원이 AI(ChatGPT)로 만들었습니다."))))] };
+    group("앱 정보", link("set-privacy", "개인정보 안내", "", privacy), link("set-credits", "출처", "그림, 글꼴, 소리", () => openSheet("출처", credits(), h("p", { class: "hint" }, "글꼴은 Mona12(Monad ABXY)와 Pretendard를 고쳐 썼습니다. 모두 OFL 라이선스입니다."), h("p", { class: "hint", id: "sound-credit" }, "배경음악과 버튼 효과음은 팀원이 AI(ChatGPT)로 만들었습니다."))))] };
 }
 const privacy = () => openSheet("개인정보 안내", h("p", {}, "이름, 연락처, 위치는 묻지 않습니다."), h("p", { class: "hint" }, "즐겨찾기, 저장한 조건, 설정은 이 기기에만 남습니다."), h("p", { class: "hint" }, "'익명 통계에 보태기'를 켰을 때만 고른 메뉴, 집에 있는 재료, 한 끼 예산, 나이대를 기기 무작위 번호와 함께 보냅니다. 알레르기는 보내지 않고, 보낸 기록은 31일 뒤 지워집니다."));
 function askWipe() {
