@@ -23,8 +23,8 @@
   /* ---------- 소리 ---------- */
   // 배경음악을 넣는 법: 음악 파일을 mobile/sounds/에 두고 아래에 "./sounds/파일이름.mp3"로 적는다. 비어 있으면 아무것도 나지 않는다.
   const BGM_FILE = "";
-  // 효과음은 파일 없이 만든다: [높이(Hz), 시작(초), 길이(초)]
-  const TONES = { tap: [[660, 0, .05]], done: [[523, 0, .1], [659, .1, .1], [784, .2, .2]] };
+  // 장보기를 마칠 때 나는 소리는 파일 없이 만든다: [높이(Hz), 시작(초), 길이(초)]. 누를 때 나는 소리는 sfx.js가 낸다.
+  const TONES = { done: [[523, 0, .1], [659, .1, .1], [784, .2, .2]] };
   const Sound = (() => {
     let ctx = null, fxGain, bgmGain, source = null, loading = false;
     const wantsBgm = () => now.bgm && !!BGM_FILE;
@@ -54,7 +54,7 @@
         o.type = "triangle"; o.frequency.value = hz; g.gain.setValueAtTime(1, t); g.gain.exponentialRampToValueAtTime(.001, t + long); o.connect(g).connect(fxGain); o.start(t); o.stop(t + long);
       }
     }
-    document.addEventListener("click", (e) => { if (wake()) startBgm(); if (e.target.closest && e.target.closest("button, summary")) play("tap"); });
+    document.addEventListener("click", () => { if (wake()) startBgm(); });
     document.addEventListener("visibilitychange", () => { if (ctx) (document.hidden ? ctx.suspend() : ctx.resume()).catch(() => {}); });
     return { play, tune, hasBgm: !!BGM_FILE };
   })();
